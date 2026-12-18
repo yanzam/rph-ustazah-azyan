@@ -342,3 +342,17 @@ legend { font-weight: 750; font-size: .85rem; color: var(--plum-gelap); padding:
 /* Tarikh peperiksaan (Jadual Mengajar) */
 .tajuk-ikon { display: inline-flex; align-items: center; gap: .45rem; }
 .grid-medan .nama-peperiksaan { grid-column: 1 / -1; margin: 0; }
+
+/* Google Drive: butang upload / lihat */
+.kumpulan-drive { display: inline-flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+.btn-drive { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 700; padding: .4rem .7rem; border-radius: .6rem; border: 1px solid #c9d8f0; background: #f1f6fe; color: #1f4f9a; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-drive:hover:not(:disabled) { background: #e3edfc; }
+.btn-drive:disabled { opacity: .5; cursor: not-allowed; }
+.btn-drive.lihat { background: #edf8f1; border-color: #b9e0c6; color: #1d6b3a; }
+.btn-drive.lihat:hover { background: #dcf2e4; }
+.minggu-bawah .btn-drive.lihat { padding: .65rem 1.1rem; font-size: .9rem; box-shadow: 0 6px 18px #0002; }
+.banner.amaran { background: #fff7e6; border-color: #f2d49b; color: #7a4b00; }
+.status-drive { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: center; padding: .75rem .9rem; margin: .6rem 0; border: 1px solid var(--sempadan-2); border-radius: .8rem; background: #faf7fb; }
+.status-drive.ok { background: #f3faf5; border-color: #cfe9d8; }
+.status-drive span { display: grid; }
+.status-drive small { font-size: .72rem; color: var(--redup, #7a6a82); }

@@ -2,7 +2,7 @@
 import logoKpm from './aset-rph/kpm.png'
 import logoSekolah from './aset-rph/sekolah.png'
 import tajukJawi from './aset-rph/tajuk.jpeg'
-import { namaKelas, namaSekolah, type Rph } from './rph.ts'
+import { labelKelas, namaKelas, namaSekolah, type Rph } from './rph.ts'
 export { namaSekolah }
 import { barisTeks, hariJawi, masaRph, tarikhRph, wordDaripadaTemplat } from './wordTemplat.ts'
 
@@ -174,11 +174,13 @@ export async function sediakanDokumen(r: Rph) {
 
 export type Dokumen = Awaited<ReturnType<typeof sediakanDokumen>>
 
-export function pdfRph(halaman: HTMLCanvasElement[]): Blob {
+/** PDF daripada halaman kanvas. ringan = JPEG (untuk muat naik ke Drive supaya saiz fail kecil). */
+export function pdfRph(halaman: HTMLCanvasElement[], ringan = false): Blob {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
   halaman.forEach((canvas, i) => {
     if (i) pdf.addPage()
-    pdf.addImage(canvas, 'PNG', 0, 0, 210, 297)
+    if (ringan) pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297)
+    else pdf.addImage(canvas, 'PNG', 0, 0, 210, 297)
   })
   return pdf.output('blob')
 }
@@ -188,16 +190,37 @@ export function wordRph(r: Rph): Promise<Blob> {
 }
 
 export function kodPdfRph(halaman: HTMLCanvasElement[]): Promise<string> {
+  return kodBlob(pdfRph(halaman, true))
+}
+function kodBlob(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1])
     reader.onerror = () => reject(new Error('Fail PDF tidak dapat dibaca.'))
-    reader.readAsDataURL(pdfRph(halaman))
+    reader.readAsDataURL(blob)
   })
 }
 
+const bersih = (nama: string) => nama.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim()
+/** 2027-01-11 -> 11-01-2027 */
+export const tarikhNamaFail = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4) : 'DRAF'
+/** "KELAS TARIKH (MINGGU n) PAI", sama seperti nama fail dalam Google Drive. */
 export function namaFail(r: Rph, format: 'pdf' | 'docx'): string {
-  return ['RPH', r.tarikh || 'Draf', 'T' + (r.tingkatan || 'X'), (r.kelas || '').replace(/[^\w-]+/g, '')].filter(Boolean).join('-') + '.' + format
+  const kelas = labelKelas(r.tingkatan, r.kelas) || 'KELAS'
+  return bersih(kelas + ' ' + tarikhNamaFail(r.tarikh) + ' (MINGGU ' + (Number(r.minggu) || '-') + ') PAI') + '.' + format
+}
+/** "MINGGU n (mula - tamat)" untuk PDF gabungan seminggu. */
+export function namaFailMinggu(minggu: number, mula: string, tamat: string): string {
+  return 'MINGGU ' + minggu + ' (' + tarikhNamaFail(mula) + ' - ' + tarikhNamaFail(tamat) + ').pdf'
+}
+/** Satu PDF (JPEG, ringan) bagi beberapa RPH, mengikut turutan diberi; pulangkan base64. */
+export async function kodPdfGabungan(senarai: Rph[], kemajuan?: (siap: number) => void): Promise<string> {
+  const semua: HTMLCanvasElement[] = []
+  for (const [i, r] of senarai.entries()) {
+    semua.push(...(await sediakanDokumen(r)).halaman)
+    kemajuan?.(i + 1)
+  }
+  return kodBlob(pdfRph(semua, true))
 }
 export function muatTurun(blob: Blob, nama: string) {
   const url = URL.createObjectURL(blob)

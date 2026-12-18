@@ -1,13 +1,15 @@
-import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ExternalLink, LogOut } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import type { Balasan } from '../api.ts'
 import { namaSekolah } from '../rph.ts'
 
 export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
   const [pautan, setPautan] = useState('')
-  const [drive, setDrive] = useState<Balasan>({ status: 'Belum disemak' })
+  const [drive, setDrive] = useState<Balasan>({ status: 'Menyemak…' })
+  const [ubahPautan, setUbahPautan] = useState(false)
   const [sibuk, setSibuk] = useState(false)
+  const disambung = !!drive.id
 
   async function jalankan(tugas: () => Promise<void>) {
     setSibuk(true)
@@ -15,10 +17,17 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
     finally { setSibuk(false) }
   }
   const urusDrive = (action: string) => jalankan(async () => {
+    if (action === 'drive.putus' && !window.confirm('Putuskan folder Google Drive? PDF yang sudah dimuat naik tidak dipadam.')) return
     const hasil = await k.akses(action, { pautan: action === 'drive.status' ? '' : pautan })
+    if (action === 'drive.uji') { k.maklum('Folder boleh dibuka: ' + (hasil.nama ?? '')); return }
     setDrive(action === 'drive.putus' ? { status: 'Belum disambungkan' } : hasil)
-    if (action === 'drive.putus') setPautan('')
+    if (action !== 'drive.status') { setPautan(''); setUbahPautan(false) }
+    if (action === 'drive.simpan') k.maklum('Pautan folder Google Drive disimpan.')
   })
+  // Semak pautan yang tersimpan setiap kali Tetapan dibuka; pautan kekal sehingga diubah.
+  useEffect(() => {
+    void k.akses('drive.status', { pautan: '' }).then(setDrive).catch(error => setDrive({ status: error instanceof Error ? error.message : 'Tidak dapat disemak' }))
+  }, [])
   function importDskp(file?: File) {
     if (!file) return
     void jalankan(async () => {
@@ -54,14 +63,24 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
 
     <section className="kad">
       <h3>Google Drive</h3>
-      <p className="redup">Lokasi simpanan PDF RPH. Status: <b>{drive.status}{drive.nama ? ' · ' + drive.nama : ''}</b></p>
-      <label className="medan"><span>Pautan folder Google Drive</span><input type="url" value={pautan} onChange={e => setPautan(e.target.value)} /></label>
-      <div className="kumpulan-btn">
-        <button className="btn-garis kecil" disabled={sibuk} onClick={() => urusDrive('drive.status')}>Semak</button>
-        <button className="btn-garis kecil" disabled={sibuk} onClick={() => urusDrive('drive.uji')}>Uji sambungan</button>
-        <button className="btn-utama kecil" disabled={sibuk || !pautan.trim()} onClick={() => urusDrive('drive.simpan')}>Simpan pautan</button>
-        <button className="btn-garis kecil bahaya" disabled={sibuk} onClick={() => urusDrive('drive.putus')}>Putuskan</button>
+      <p className="redup">Lokasi simpanan PDF RPH. Pautan disimpan dan digunakan terus; ubah hanya jika perlu.</p>
+      <div className={'status-drive' + (disambung ? ' ok' : '')}>
+        <span><small>Status</small><b>{drive.status}</b></span>
+        {drive.nama && <span><small>Folder</small><b>{drive.nama}</b></span>}
+        {drive.pautan && <a className="btn-drive lihat" href={drive.pautan} target="_blank" rel="noreferrer"><ExternalLink size={14} />Buka folder</a>}
       </div>
+      {ubahPautan || (!disambung && drive.status !== 'Menyemak…') ? <>
+        <label className="medan"><span>{disambung ? 'Pautan folder baharu' : 'Pautan folder Google Drive'}</span><input type="url" placeholder="https://drive.google.com/drive/folders/…" value={pautan} onChange={e => setPautan(e.target.value)} /></label>
+        <div className="kumpulan-btn">
+          <button className="btn-garis kecil" disabled={sibuk || !pautan.trim()} onClick={() => urusDrive('drive.uji')}>Uji pautan</button>
+          <button className="btn-utama kecil" disabled={sibuk || !pautan.trim()} onClick={() => urusDrive('drive.simpan')}>Simpan pautan</button>
+          {disambung && <button className="btn-garis kecil" disabled={sibuk} onClick={() => { setUbahPautan(false); setPautan('') }}>Batal</button>}
+        </div>
+      </> : <div className="kumpulan-btn">
+        <button className="btn-garis kecil" disabled={sibuk} onClick={() => urusDrive('drive.status')}>Semak semula</button>
+        <button className="btn-garis kecil" disabled={sibuk || drive.status === 'Menyemak…'} onClick={() => setUbahPautan(true)}>Ubah pautan</button>
+        {disambung && <button className="btn-garis kecil bahaya" disabled={sibuk} onClick={() => urusDrive('drive.putus')}>Putuskan</button>}
+      </div>}
       <label className="medan"><span>Muat naik PDF</span>
         <select disabled={sibuk} value={k.autoPdf ? 'auto' : 'semak'} onChange={e => {
           const pilihan = e.target.value === 'auto'

@@ -53,10 +53,26 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
       return {}
     }
     case 'drive.mod': if (typeof p.autoPdf === 'boolean') { s.autoPdf = p.autoPdf; tulis(s) } return { autoPdf: s.autoPdf }
-    case 'drive.status': case 'drive.uji': return { status: s.drive ? 'Disambungkan (olok-olok)' : 'Belum disambungkan' }
-    case 'drive.simpan': s.drive = String(p.pautan); tulis(s); return { status: 'Disambungkan (olok-olok)' }
+    case 'drive.status': case 'drive.uji': {
+      const pautan = String(p.pautan || s.drive)
+      return pautan ? { id: 'mock', nama: 'RPH 2027 (olok-olok)', pautan, status: 'Disambungkan' } : { status: 'Belum disambungkan' }
+    }
+    case 'drive.simpan': s.drive = String(p.pautan); tulis(s); return { id: 'mock', nama: 'RPH 2027 (olok-olok)', pautan: s.drive, status: 'Disambungkan' }
     case 'drive.putus': s.drive = ''; tulis(s); return { status: 'Belum disambungkan' }
-    case 'drive.pdf': return { url: '#' }
+    case 'drive.pdf': case 'drive.minggu': {
+      if (!s.drive) throw new Error('Sambungkan folder Google Drive dahulu (Tetapan).')
+      const senarai = Array.isArray(p.rph) ? (p.rph as { id: string; versi: string }[]) : [{ id: String(p.id), versi: String(p.versi) }]
+      const rekod = senarai.map(x => s.rekod.find(r => r.id === x.id && r.versi === x.versi))
+      if (rekod.some(r => !r)) throw new Error('Muat semula senarai dan pilih versi terkini RPH.')
+      if (rekod.some(r => r!.status !== 'Lengkap')) throw new Error('Semua RPH mesti Lengkap sebelum dimuat naik.')
+      const gabungan = Array.isArray(p.rph)
+      const failId = 'mock-' + crypto.randomUUID().slice(0, 8)
+      const nama = gabungan ? 'MINGGU ' + p.minggu + ' (' + p.mula + ' - ' + p.tamat + ').pdf' : String(rekod[0]!.kelas) + ' ' + rekod[0]!.tarikh + ' PAI.pdf'
+      const drive = { url: 'https://drive.google.com/file/d/' + failId, failId, nama, ...(gabungan ? { gabungan: true } : {}) }
+      rekod.forEach(r => { r!.drive = { ...drive, versi: r!.versi } })
+      tulis(s)
+      return { drive }
+    }
     case 'dskp.import': return { diimport: 0, dilangkau: 0 }
   }
   return ralat('Tindakan tidak dikenali: ' + action)

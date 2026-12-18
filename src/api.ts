@@ -1,10 +1,11 @@
 import type { Operasi } from './operasi.ts'
-import type { Rph } from './rph.ts'
+import type { DriveRph, Rph } from './rph.ts'
 import type { Dskp } from './kurikulum.ts'
 
 export type Balasan = {
   versi?: string; autoPdf?: boolean; operasi?: Operasi; diimport?: number; dilangkau?: number; rekod?: Rph[]; dskp?: Dskp[]
   token?: string; error?: string; code?: string; nama?: string; id?: string; status?: string; url?: string
+  pautan?: string; drive?: Partial<DriveRph> & { url: string }
 }
 export type Akses = (action: string, payload?: Record<string, unknown>) => Promise<Balasan>
 

@@ -42,7 +42,14 @@ Cipta fail Google Sheets milik akaun yang menerbitkan Apps Script. Salin kandung
 
 ## Lokasi Google Drive
 
-Salin kandungan `backend/Drive.gs` ke projek Apps Script dan terbitkan versi baharu. Selepas log masuk, tampal pautan folder Google Drive di Lokasi Penyimpanan RPH. Gunakan Uji sambungan untuk menyemak capaian baca dan Simpan pautan untuk menetapkan lokasi. Pemilik Apps Script mesti mempunyai akses ke folder tersebut.
+Salin kandungan `backend/Drive.gs` dan versi terkini `backend/Code.gs` ke projek Apps Script dan terbitkan versi baharu. Pemilik Apps Script mesti mempunyai akses ke folder tersebut.
+
+- **Tetapan → Google Drive**: pautan folder disimpan dan disemak sendiri setiap kali Tetapan dibuka (status, nama folder, butang *Buka folder*). Medan pautan hanya dipaparkan selepas menekan **Ubah pautan**. Mod muat naik lalai ialah *Semak dahulu, kemudian muat naik*.
+- **Nama fail**: `KELAS TARIKH (MINGGU n) PAI.pdf`, contoh `1 Arif 11-01-2027 (MINGGU 2) PAI.pdf`. Nama yang sama digunakan untuk muat turun PDF/Word. Jika dua RPH kelas yang sama berlaku pada hari yang sama, masa mula ditambah pada nama fail. Muat naik semula menggantikan fail lama (fail lama ke tong sampah Drive).
+- **Jana RPH dan Arkib**: setiap RPH ada butang **Upload Drive**, yang hanya boleh ditekan bagi RPH Lengkap. Selepas dimuat naik, butang itu menjadi **Lihat Drive**. Jika RPH diubah selepas dimuat naik, butang **Upload semula** turut dipaparkan.
+- **Upload GDrive sekaligus** (Jana RPH, menggantikan *Jana semua*): semua RPH minggu itu digabungkan dalam satu PDF bernama `MINGGU n (mula - tamat).pdf`, contoh `MINGGU 2 (11-01-2027 - 15-01-2027).pdf`. Butang ini hanya boleh ditekan apabila setiap slot minggu itu ada RPH Lengkap. Jika tidak, satu peringatan dipaparkan. Selepas dimuat naik, semua RPH minggu itu merujuk PDF gabungan, dan butang menjadi **Lihat Drive minggu ini**.
+
+Fail disusun dalam folder `TAHUN / BULAN / MINGGU n` di bawah folder utama.
 
 ## Rekod RPH
 

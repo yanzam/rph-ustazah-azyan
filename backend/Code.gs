@@ -43,6 +43,7 @@ function doPost(event) {
         return reply_({ autoPdf: store.getProperty('DRIVE_AUTO_PDF') === 'true' });
       }
       if (body.action === 'drive.pdf') return reply_(muatNaikPdfRph_(body, store));
+      if (body.action === 'drive.minggu') return reply_(muatNaikPdfMinggu_(body, store));
       if (['drive.status', 'drive.uji', 'drive.simpan', 'drive.putus'].includes(body.action)) {
         return reply_(folderDrive_(body, store));
       }

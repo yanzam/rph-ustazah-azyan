@@ -9,7 +9,9 @@ export const medan = {
 }
 export type Medan = keyof typeof medan
 export type Status = 'Draf' | 'Belum lengkap' | 'Lengkap'
-export type Rph = Record<Medan, string> & { status: Status; id?: string; versi?: string; slotId?: string; drive?: { url: string; versi: string } }
+export type Rph = Record<Medan, string> & { status: Status; id?: string; versi?: string; slotId?: string; drive?: DriveRph }
+/** Lokasi PDF dalam Google Drive. gabungan = PDF seminggu yang mengandungi RPH ini. */
+export type DriveRph = { url: string; versi: string; failId?: string; nama?: string; gabungan?: boolean }
 export const kunci = Object.keys(medan) as Medan[]
 export const wajibLengkap: Medan[] = ['tingkatan', 'kelas', 'mula', 'tamat', 'tempat', 'bidang', 'tajuk', 'sk', 'sp', 'objektif', 'kriteria', 'aktiviti']
 

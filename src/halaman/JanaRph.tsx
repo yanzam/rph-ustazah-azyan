@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, Eye, FileText, Minus, Pencil, Plus, Sparkles } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, CloudUpload, Eye, FileText, Minus, Pencil, Plus, Sparkles } from 'lucide-react'
+import { ButangDrive, LihatDrive } from '../DriveRph.tsx'
 import type { Konteks } from '../Ruang.tsx'
 import { agihSp, formatTarikh, jenisMinggu, julatMinggu, julatTarikh, labelJenis, namaCuti, namaHari, peperiksaanMinggu, peperiksaanPada, senaraiMinggu, spMinggu, tarikhCuti, tarikhPeperiksaan, tarikhSlot, type MingguSekolah, type TarikhPeperiksaan } from '../minggu.ts'
 import { slotRph } from '../operasi.ts'
@@ -43,6 +44,34 @@ export function JanaRph({ k }: { k: Konteks }) {
   const ujianMinggu = peperiksaanMinggu(m, pep)
   const jenis = jenisMinggu(m, pep)
 
+  // Upload sekaligus: semua slot minggu ini mesti ada RPH Lengkap (termasuk RPH luar jadual dalam minggu ini).
+  const slotAktif = senarai.filter(s => !s.cuti)
+  const rekodMinggu = k.rekod.filter(r => r.id && r.tarikh >= m.mula && r.tarikh <= m.tamat)
+    .sort((a, b) => (a.tarikh + a.mula).localeCompare(b.tarikh + b.mula))
+  const belumDijana = slotAktif.filter(s => !s.rekod).length
+  const belumLengkap = rekodMinggu.filter(r => r.status !== 'Lengkap').length
+  const bolehUpload = slotAktif.length > 0 && !belumDijana && !belumLengkap && rekodMinggu.length > 0
+  const failGabungan = rekodMinggu[0]?.drive?.gabungan ? rekodMinggu[0].drive.failId : undefined
+  const gabunganTerkini = !!failGabungan && rekodMinggu.every(r => r.drive?.gabungan && r.drive.failId === failGabungan && r.drive.versi === r.versi)
+  const [kemajuan, setKemajuan] = useState('')
+  async function uploadSekaligus() {
+    if (!bolehUpload) return
+    setSibuk(true)
+    try {
+      const penjana = await import('../dokumen.ts')
+      setKemajuan('Menyediakan PDF 0/' + rekodMinggu.length)
+      const pdf = await penjana.kodPdfGabungan(rekodMinggu, n => setKemajuan('Menyediakan PDF ' + n + '/' + rekodMinggu.length))
+      setKemajuan('Memuat naik…')
+      const hasil = await k.akses('drive.minggu', { rph: rekodMinggu.map(r => ({ id: r.id, versi: r.versi })), minggu: m.minggu, mula: m.mula, tamat: m.tamat, pdf })
+      k.maklum('PDF minggu ' + m.minggu + ' dimuat naik ke Google Drive' + (hasil.drive?.nama ? ': ' + hasil.drive.nama : '.'))
+    } catch (error) {
+      k.maklum(error instanceof Error ? error.message : 'Muat naik gagal.', true)
+    } finally {
+      await k.muatRekod().catch(() => undefined)
+      setKemajuan(''); setSibuk(false)
+    }
+  }
+
   const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan)
   async function jana(sasaran: SlotMinggu[]) {
     if (!sasaran.length) return
@@ -79,13 +108,15 @@ export function JanaRph({ k }: { k: Konteks }) {
       <div className="minggu-bawah">
         <span className="cip-template"><FileText size={14} />Template <b>{(tingkatan.length ? tingkatan : ['1']).map(t => templatBagi(t).nama).join(', ')}</b></span>
         <span className="kiraan">{senarai.filter(s => s.rekod).length}/{senarai.filter(s => !s.cuti).length} RPH dijana</span>
-        <button className="btn-putih" disabled={sibuk || !belum.length} onClick={() => jana(belum)}><Sparkles size={16} />{sibuk ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>
+        {gabunganTerkini ? <LihatDrive url={rekodMinggu[0].drive!.url} label="Lihat Drive minggu ini" tajuk={rekodMinggu[0].drive!.nama} />
+          : <button className="btn-putih" disabled={sibuk || !bolehUpload} title={bolehUpload ? 'Gabungkan semua RPH minggu ini dalam satu PDF dan muat naik' : 'Semua RPH minggu ini mesti Lengkap'} onClick={uploadSekaligus}><CloudUpload size={16} />{kemajuan || (failGabungan ? 'Upload semula sekaligus' : 'Upload GDrive sekaligus')}</button>}
       </div>
     </section>
 
     {ujianMinggu.map(p => <div key={p.kod} className="banner"><strong>{p.kod}:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' (tarikh cadangan RPT)' : ''}. RPH pada tarikh ini diisi dengan aktiviti peperiksaan. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah tarikh →</button></div>)}
     {(m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
     {m.cutiSebahagian && <div className="banner"><strong>Cuti umum:</strong> {namaCuti(m)} ({formatTarikh(tarikhCuti(m) ?? '')}). Slot pada hari ini tidak dijana.</div>}
+    {slotAktif.length > 0 && !bolehUpload && <div className="banner amaran" role="status"><strong>Upload sekaligus belum boleh.</strong> {[belumDijana ? belumDijana + ' slot belum dijana' : '', belumLengkap ? belumLengkap + ' RPH belum Lengkap' : ''].filter(Boolean).join(' dan ')}. Lengkapkan semua RPH minggu ini dahulu.</div>}
     {!senarai.length && <div className="banner kosong">Belum ada slot jadual mengajar. <button className="pautan" onClick={() => k.buka('jadual')}>Tetapkan jadual →</button></div>}
 
     <div className="baris-alat">
@@ -120,6 +151,7 @@ export function JanaRph({ k }: { k: Konteks }) {
                 <span className={'cip ' + (s.rekod.status === 'Lengkap' ? 'siap' : 'belum')}>{s.rekod.status === 'Lengkap' ? 'Dijana' : s.rekod.status}</span>
                 <button className="btn-ikon" aria-label="Edit RPH" onClick={() => k.edit(s.rekod!)}><Pencil size={16} /></button>
                 <button className="btn-utama kecil" onClick={() => k.pratonton(s.rekod!)}><Eye size={15} />Lihat</button>
+                <ButangDrive k={k} r={s.rekod} />
               </> : !s.cuti && <>
                 <button className="btn-ikon" aria-label="Edit sebelum jana" onClick={() => k.edit(bina(s))}><Pencil size={16} /></button>
                 <button className="btn-utama kecil" disabled={sibuk} onClick={() => jana([s])}><Sparkles size={15} />Jana</button>

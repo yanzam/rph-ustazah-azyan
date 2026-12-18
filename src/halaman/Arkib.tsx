@@ -3,6 +3,7 @@ import { Copy, Eye, FileDown, FileText, Pencil, Search, Trash2 } from 'lucide-re
 import type { Konteks } from '../Ruang.tsx'
 import { labelKelas, salinRph, type Rph } from '../rph.ts'
 import { formatTarikh, hariDalamMinggu, namaHari } from '../minggu.ts'
+import { ButangDrive } from '../DriveRph.tsx'
 
 export function Arkib({ k }: { k: Konteks }) {
   const [carian, setCarian] = useState('')
@@ -72,7 +73,7 @@ export function Arkib({ k }: { k: Konteks }) {
           <button className="btn-ikon" aria-label="Edit" title="Edit" onClick={() => k.edit(r)}><Pencil size={16} /></button>
           <button className="btn-ikon" aria-label="Salin sebagai RPH baharu" title="Salin" onClick={() => k.edit(salinRph(r))}><Copy size={16} /></button>
           <button className="btn-ikon bahaya" aria-label="Padam" title="Padam" disabled={!!sibuk} onClick={() => padam(r)}><Trash2 size={16} /></button>
-          {r.drive?.url && <a className="pautan kecil" href={r.drive.url} target="_blank" rel="noreferrer">Drive</a>}
+          <ButangDrive k={k} r={r} />
         </div>
       </article>)}
     </section>)}
