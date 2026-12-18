@@ -1,0 +1,85 @@
+# RPH Ustazah Azyan
+
+Aplikasi pengurusan Rancangan Pengajaran Harian Pendidikan Islam dalam pembangunan.
+
+## Jalankan secara setempat
+
+Gunakan Node.js 24 bersama npm. Jalankan `npm ci` selepas fail kunci tersedia, kemudian `npm run dev`. Jalankan `npm run build` untuk menyemak TypeScript dan membina folder `dist`.
+
+## Sambungkan backend pengesahan
+
+1. Cipta projek Google Apps Script dan salin kandungan `backend/Code.gs`.
+2. Tetapkan zon waktu kepada Asia/Kuala_Lumpur.
+3. Dalam Project Settings, tambah Script Property bernama `PIN` dengan PIN enam digit pilihan anda.
+4. Terbitkan sebagai Web app yang berjalan sebagai pemilik. Untuk capaian daripada GitHub Pages, pilih pilihan capaian yang membenarkan permintaan tanpa log masuk Google jika dasar akaun membenarkannya.
+5. Salin URL deployment yang berakhir dengan `/exec` ke `VITE_API_URL` dalam `.env.local` untuk binaan setempat. Simpan PIN dalam Script Properties.
+
+## GitHub Pages
+
+Cipta repositori GitHub, tambah remote untuk repositori tersebut dan tolak cawangan `main`. Dalam Settings → Pages, pilih GitHub Actions. Dalam Settings → Secrets and variables → Actions → Variables, tambah `VITE_API_URL` menggunakan URL deployment Apps Script. Aliran kerja membina dan menerbitkan kandungan `dist`.
+
+Semak kebenaran untuk menerbitkan fail rujukan sebelum memasukkannya ke GitHub. Fail dalam `Rujukan` digunakan untuk pembangunan setempat.
+
+## Sediakan Google Sheets
+
+Cipta fail Google Sheets milik akaun yang menerbitkan Apps Script. Salin kandungan `backend/Sheets.gs` ke projek yang sama. Tetapkan Script Property `SPREADSHEET_ID` kepada ID fail Sheets, jalankan `sediakanPangkalanData` dari editor Apps Script, kemudian benarkan akses apabila Google memintanya. Fungsi itu menyediakan 14 helaian yang diperlukan dan boleh dijalankan semula.
+
+## Lokasi Google Drive
+
+Salin kandungan `backend/Drive.gs` ke projek Apps Script dan terbitkan versi baharu. Selepas log masuk, tampal pautan folder Google Drive di Lokasi Penyimpanan RPH. Gunakan Uji sambungan untuk menyemak capaian baca dan Simpan pautan untuk menetapkan lokasi. Pemilik Apps Script mesti mempunyai akses ke folder tersebut.
+
+## Rekod RPH
+
+Salin `backend/Rekod.gs` dan versi terkini `backend/Code.gs` ke projek Apps Script. Jalankan penyediaan helaian sebelum menerbitkan versi baharu.
+
+## Data rujukan
+
+Salin `backend/Rujukan.gs` sebelum menerbitkan backend. Setiap baris Data_DSKP menyimpan objek JSON dalam lajur data dengan medan tingkatan, bidang, tajuk, sk, sp (senarai teks) dan sumber. Setiap baris Takwim_KPM menggunakan medan tarikh (TTTT-BB-HH), minggu (nombor atau null), sekolah (boolean), kumpulan dan sumber. Borang mengambil minggu bagi Kumpulan B daripada data yang tersedia.
+
+## Import takwim KPM 2027 Kumpulan B
+
+Salin `backend/Kpm2027.gs` ke Apps Script. Tetapkan `NEGERI_SEKOLAH` kepada nama negeri sekolah, jalankan `sediakanPangkalanData`, kemudian jalankan `importKpm2027B`. Import mengisi tarikh yang belum wujud. Nombor minggu ialah turutan minggu penggal yang dikira daripada Lampiran B. Semak cuti umum negeri dan cuti gantian terhadap takwim negeri sebelum menggunakan data ini untuk peringatan automatik. Status 8 Februari ditanda perlu semakan kerana Lampiran C hanya menyatakan cuti tambahan Kumpulan B. Tarikh ini dikecualikan daripada pengisian automatik sehingga cuti gantian disemak.
+
+## Import entri kurikulum yang disemak
+
+Salin `backend/DskpDisemak.gs` lalu jalankan `importDskpDisemak` selepas penyediaan pangkalan data. Import setempat meliputi 53 entri yang disemak dengan rujukan halaman. KP2027 menggunakan subbidang dan Standard Pembelajaran, jadi nilai subbidang 2.1 dilabelkan sedemikian apabila dibawa ke medan SK borang. Entri lain perlu ditranskripsi dan disemak sebelum diimport.
+
+
+## Eksport dokumen setempat
+
+Jalankan `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/Export-RphDocx.ps1 -Data tests/rph-eksport.json -Output RPH-Ujian.docx` dengan nama output baharu. Penjana menggunakan pakej Word asal mengikut tingkatan, mengekalkan aset kepala dokumen dan membina jadual A4 potret yang boleh diedit. Untuk eksport PDF setempat, buka DOCX di LibreOffice Writer atau jalankan `soffice --headless --convert-to pdf RPH-Ujian.docx`. Semak kedudukan kepala dokumen dan bilangan halaman untuk kandungan lebih panjang. Skrip ini masih berasingan daripada aplikasi web.
+
+
+## Pratonton dan eksport dalam aplikasi
+
+Buka borang atau rekod RPH, kemudian pilih Pratonton RPH. Pratonton dan PDF menggunakan jadual A4 yang sama, dengan PDF berasaskan imej. Fail Word mengandungi jadual dan teks yang boleh disunting. Untuk kandungan yang melebihi saiz minimum, eksport meminta guru memendekkan atau menyusun teks sebelum menjana fail.
+
+## Import fail JSON DSKP
+
+Terbitkan semula backend dengan versi terkini `Code.gs` dan `Rujukan.gs`. Pada aplikasi, buka DSKP Pendidikan Islam dan pilih fail JSON. Fail mesti berupa tatasusunan entri yang masing-masing mengandungi `tingkatan`, `bidang`, `tajuk`, `sk`, `sp` dan `sumber` (nama dokumen serta halaman). `sp` ialah tatasusunan teks. Import menerima sehingga 100 entri setiap fail dan melangkau padanan tingkatan, bidang, tajuk dan SK. Sahkan data terhadap dokumen sumber sebelum import.
+
+
+
+
+## Audit liputan kurikulum
+
+Jalankan `node scripts/Audit-Kurikulum.mjs` untuk menyenaraikan kod KSSM yang belum mempunyai transkripsi SK dan SP. Indeks ialah panduan daripada lapisan teks PDF dan perlu dibandingkan dengan imej asal; ia tidak dimasukkan dalam pilihan RPH. Liputan KP2027 Tingkatan 1 disemak secara berasingan daripada imej PDF kerana sebahagian nombor dalam jadual tidak keluar dengan lengkap daripada lapisan teks.
+
+## Sumber standard Tingkatan 3 dan 4
+
+Pemilih tajuk untuk Tingkatan 3 dan 4 menggunakan SK dan SP daripada template DOCX asal. Data DSKP yang disimpan untuk kedua-dua tingkatan kekal dalam Google Sheets, tetapi pemilih borang tidak menggunakannya. Template Tingkatan 3 mencetak SK 1.18 dan SP 6.14.5 yang berlainan topik. Aplikasi mengekalkan kedua-dua kod, memaparkan catatan, dan menyatukan tiga salinan SP yang serupa menjadi satu pilihan. Template Tingkatan 4 menyediakan SP 1.26.1 hingga 1.26.3.
+
+
+## Liputan KP2027 Tingkatan 1
+
+Berdasarkan jadual sebenar dalam dokumen, terdapat 34 SP daripada 11 subbidang. Halaman PDF bagi jadual SP ialah 31–32, 35–36, 39, 43–45, 49–51, 55, 58–60, 63, 67–68, 73–74 dan 79. Nombor halaman fail dan halaman bercetak dicatat bagi setiap entri. Tingkatan 1 memaparkan label Subbidang pembelajaran dalam borang kerana dokumen KP2027 menamakan aras tersebut subbidang. `importDskpDisemak` memasukkan entri baharu apabila dijalankan semula pada Apps Script pemilik.
+
+## Kelas, tempat PdP dan jadual waktu
+
+Salin `backend/Operasi.gs` serta versi terkini `backend/Code.gs`, `backend/Sheets.gs` dan `backend/Rekod.gs` ke Apps Script. Jalankan `sediakanPangkalanData` untuk menyediakan tempat PdP awal, kemudian terbitkan versi baharu. Daftarkan kelas dahulu, kemudian tambah slot jadual. Slot bersambung dibenarkan dan pertindihan ditolak. Sejarah tambah, edit dan padam slot disimpan dalam `Sejarah_Perubahan_Jadual`.
+
+Dalam borang RPH, pilih tarikh dan slot untuk mengisi kelas, tingkatan serta masa. Pilihan Isi secara manual boleh digunakan untuk pengajaran di luar jadual. Salinan RPH menyimpan kandungan asal dan boleh memilih slot semasa. Rekod terdahulu menyimpan salinan butiran waktu ketika disediakan.
+
+## Muat naik PDF selepas semakan
+
+Terbitkan versi terkini `backend/Drive.gs` dan `backend/Code.gs`. Selepas menyambungkan folder, buka pratonton daripada Rekod RPH berstatus Lengkap dan pilih Simpan PDF ke Google Drive. Sistem menggunakan folder tahun, bulan dan minggu, dan mengembalikan pautan sedia ada jika versi yang sama sudah dimuat naik. Untuk memuat naik secara automatik, pilih mod automatik dalam Tetapan Pengajaran. Mod itu menjana dan menghantar PDF ketika rekod Lengkap disimpan melalui aplikasi. Sekiranya muat naik gagal, rekod yang sudah disimpan boleh dibuka dan PDF boleh dihantar semula daripada pratonton. Ujian dengan akaun Google sebenar memerlukan deployment dan kebenaran folder.

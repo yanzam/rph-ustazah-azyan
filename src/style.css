@@ -1,0 +1,31 @@
+@import "tailwindcss";
+:root { font-family: system-ui, sans-serif; color: #332641; background: #f8f6fa; }
+main { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; }
+.panel { background: white; border-radius: 1.5rem; padding: clamp(1.5rem, 6vw, 3rem); width: min(100%, 30rem); box-shadow: 0 12px 45px #59406f21; }
+.logo { display: grid; place-items: center; border-radius: 1rem; background: #ede4f7; color: #59406f; width: 3.5rem; height: 3.5rem; }
+h1 { font-size: clamp(1.35rem, 5vw, 2rem); font-weight: 750; margin-top: 1rem; }
+.subject { color: #59406f; font-weight: 650; letter-spacing: .12em; }
+h2 { margin: 1.5rem 0; font-size: 1.2rem; }
+label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.input { display: flex; border: 1px solid #80669b; border-radius: .65rem; margin-bottom: 1rem; }
+input { flex: 1; min-width: 0; padding: .75rem; }
+button { background: #59406f; color: white; padding: .75rem 1rem; border-radius: .65rem; display: flex; align-items: center; gap: .5rem; justify-content: center; cursor: pointer; }
+form > button { width: 100%; }
+button:disabled { opacity: .55; cursor: wait; }
+.toggle { background: transparent; color: #59406f; }
+[role="alert"] { margin-top: 1rem; color: #951c32; }.drive { margin-bottom: 2rem; }
+.drive p { overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.workspace { width: min(100%, 64rem); }
+.rph { margin-bottom: 2rem; }
+.medan-rph { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.rph input, .rph select, .rph textarea { width: 100%; border: 1px solid #80669b; border-radius: .65rem; padding: .6rem; }
+.rph form > button, .rph > button { margin-top: .65rem; }
+.senarai-rph li { border-bottom: 1px solid #ede4f7; padding: 1rem 0; }
+.rph .pilihan-sp input { width: auto; margin-right: .5rem; }
+.helaian-rph { width: min(100%, 48rem); margin: 1rem auto; border: 1px solid #ded4e8; box-shadow: 0 6px 24px #59406f1a; }
+.tetapan-operasi h3, .ringkasan-rph h3 { margin: 1rem 0 .4rem; font-weight: 650; }
+.grid-jadual { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; margin-top: 1rem; }
+.grid-jadual > section, .ringkasan-rph { border-radius: .8rem; padding: .75rem; background: #f8f6fa; }
+.grid-jadual article { border-top: 1px solid #ded4e8; margin-top: .5rem; padding-top: .5rem; }
+.ringkasan-rph { margin: 1rem 0; }
