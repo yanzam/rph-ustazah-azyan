@@ -2,7 +2,7 @@
 import logoKpm from './aset-rph/kpm.png'
 import logoSekolah from './aset-rph/sekolah.png'
 import tajukJawi from './aset-rph/tajuk.jpeg'
-import { namaSekolah, type Rph } from './rph.ts'
+import { namaKelas, namaSekolah, type Rph } from './rph.ts'
 export { namaSekolah }
 import { barisTeks, hariJawi, masaRph, tarikhRph, wordDaripadaTemplat } from './wordTemplat.ts'
 
@@ -50,7 +50,7 @@ export function barisDokumen(r: Rph): Baris[] {
   const sisa = (isi - 2 * l2) / 3
   return [
     { sel: [{ teks: 'ميڠݢو', lebar: L, label: true }, { teks: r.minggu, lebar: sisa * 0.6, tengah: true }, { teks: 'تاريخ', lebar: l2, label: true }, { teks: tarikhRph(r.tarikh), lebar: sisa * 1.2, tengah: true }, { teks: 'هاري', lebar: l2, label: true }, { teks: hariJawi(r.tarikh), lebar: sisa * 1.2, tengah: true }] },
-    { sel: [{ teks: 'كلس \\ تيڠكتن', lebar: L, label: true }, { teks: r.tingkatan, lebar: sisa * 0.3, tengah: true }, { teks: r.kelas, lebar: sisa * 0.7, tengah: true }, { teks: 'موريد حاضير', lebar: l2, label: true }, { teks: r.kehadiran, lebar: sisa, tengah: true }, { teks: 'تمڤت', lebar: l2, label: true }, { teks: r.tempat, lebar: sisa, tengah: true }] },
+    { sel: [{ teks: 'كلس \\ تيڠكتن', lebar: L, label: true }, { teks: r.tingkatan, lebar: sisa * 0.3, tengah: true }, { teks: namaKelas(r.tingkatan, r.kelas), lebar: sisa * 0.7, tengah: true }, { teks: 'موريد حاضير', lebar: l2, label: true }, { teks: r.kehadiran, lebar: sisa, tengah: true }, { teks: 'تمڤت', lebar: l2, label: true }, { teks: r.tempat, lebar: sisa, tengah: true }] },
     { sel: [{ teks: 'مات ڤلاجرن', lebar: L, label: true }, { teks: 'ڤنديديقن إسلام', lebar: sisa, tengah: true }, { teks: 'ماس', lebar: l2, label: true }, { teks: masaRph(r), lebar: sisa, tengah: true }, { teks: 'بيدڠ \\ ڤركارا', lebar: l2, label: true }, { teks: r.bidang, lebar: sisa, tengah: true }] },
     sebaris('توڤيک', r.tajuk),
     sebaris('ستندرد کاندوڠن', r.sk),

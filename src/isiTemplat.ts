@@ -1,4 +1,4 @@
-import type { Rph } from './rph.ts'
+import { namaKelas, type Rph } from './rph.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -40,7 +40,7 @@ export function nilaiTemplat(r: Rph): Record<Kunci, string[]> {
   return {
     ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? satu(v) : []])),
     hari: satu(hariJawi(r.tarikh)), tarikh: satu(tarikhRph(r.tarikh)), masa: satu(masaRph(r)),
-    kelasTingkatan: [r.tingkatan, r.kelas], matapelajaran: [],
+    kelasTingkatan: [r.tingkatan, namaKelas(r.tingkatan, r.kelas)], matapelajaran: [],
     sp: barisTeks(r.sp), objektif: barisTeks(r.objektif), kriteria: barisTeks(r.kriteria), aktiviti: barisTeks(r.aktiviti),
     refleksi: barisTeks(r.refleksi),
   } as unknown as Record<Kunci, string[]>

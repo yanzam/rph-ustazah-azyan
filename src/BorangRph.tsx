@@ -1,10 +1,12 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, Save, X } from 'lucide-react'
 import type { Konteks } from './Ruang.tsx'
-import { bolehLengkap, medan, type Medan, type Rph, type Status } from './rph.ts'
+import { bolehLengkap, labelKelas, medan, type Medan, type Rph, type Status } from './rph.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
 import { spRpt, type SpRpt } from './rpt2027.ts'
-import { isiDaripadaSp, isiTajuk, pilihSp, topikKurikulum } from './kurikulum.ts'
+import { cariPelajaran, isiDaripadaSp, isiTajuk, kriteriaDaripadaObjektif, objektifPelajaran, pilihSp, topikKurikulum } from './kurikulum.ts'
+import { aktivitiTingkatan, pelajaranTemplat, topikLainTemplat } from './pelajaranT34.ts'
+import { ChipPilihan, SenaraiBaris } from './SenaraiBaris.tsx'
 import { mingguBagiTarikh, namaHari, hariDalamMinggu, spMinggu } from './minggu.ts'
 import { slotPadaTarikh, tempoh } from './jadual.ts'
 import { slotRph } from './operasi.ts'
@@ -12,29 +14,24 @@ import { slotRph } from './operasi.ts'
 const semuaSp = Object.values(spRpt)
 const bidangLatin = ['Al-Quran', 'Hadis', 'Akidah', 'Fikah', 'Sirah', 'Akhlak']
 
-function kumpulAktiviti(): { tajuk: string; item: string[] }[] {
+function kumpulAktiviti(senarai: string[]): { tajuk: string; item: string[] }[] {
   const hasil: { tajuk: string; item: string[] }[] = []
-  for (const baris of pilihanTemplat.aktiviti) {
+  for (const baris of senarai) {
     if (/^[A-Z&\s]+$/.test(baris)) hasil.push({ tajuk: baris, item: [] })
     else if (hasil.length) hasil[hasil.length - 1].item.push(baris)
   }
   return hasil
 }
-const aktivitiTemplat = kumpulAktiviti()
+const aktivitiT1 = kumpulAktiviti(pilihanTemplat.aktiviti)
+const aktivitiBagi = (tingkatan: string) => aktivitiTingkatan[tingkatan] ? kumpulAktiviti(aktivitiTingkatan[tingkatan]) : aktivitiT1
 
 function Medan({ label, children, lebar }: { label: string; children: ReactNode; lebar?: boolean }) {
   return <label className={'medan' + (lebar ? ' lebar' : '')}><span>{label}</span>{children}</label>
 }
 
-/** Input dengan senarai pilihan daripada template; pilihan ditambah dengan tanda koma. */
-function MedanPilihan({ nama, nilai, ubah, pilihan }: { nama: Medan; nilai: string; ubah: (v: string) => void; pilihan: string[] }) {
-  return <div className="medan-pilihan">
-    <input dir="auto" id={nama} value={nilai} onChange={e => ubah(e.target.value)} />
-    <select aria-label={'Tambah ' + medan[nama]} value="" onChange={e => { const v = e.target.value; if (v) ubah(nilai.trim() ? nilai.trim() + '، ' + v : v) }}>
-      <option value="">＋</option>
-      {pilihan.map(p => <option key={p} value={p}>{p}</option>)}
-    </select>
-  </div>
+/** Seperti Medan, tetapi bukan <label> kerana mengandungi beberapa kawalan. */
+function Kumpulan({ label, children, lebar }: { label: string; children: ReactNode; lebar?: boolean }) {
+  return <div className={'medan' + (lebar ? ' lebar' : '')} role="group" aria-label={label}><span>{label}</span>{children}</div>
 }
 
 export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: () => void }) {
@@ -48,6 +45,11 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const spCadangan = spMinggu(minggu)
   const topik = topikKurikulum(k.dskp, r.tingkatan, r.bidang)
   const standard = topik.find(item => item.tajuk === r.tajuk && item.sk === r.sk)
+  const pelajaran = pelajaranTemplat[r.tingkatan]
+  const [pelNo, setPelNo] = useState<number | undefined>(() => cariPelajaran(asal.tingkatan, asal.sk, asal.tajuk)?.no)
+  const pel = pelajaran?.find(p => p.no === pelNo)
+  const barisAda = (kunci: 'sp' | 'objektif', teks: string) => r[kunci].split('\n').map(l => l.trim()).includes(teks.trim())
+  const aktivitiTemplat = aktivitiBagi(r.tingkatan)
   const tempat = [...new Set([...pilihanTemplat.tempat, ...k.operasi.tempat.map(t => t.nama)])]
 
   const ubah = (kunci: Medan, nilai: string) => setR(semasa => {
@@ -65,6 +67,27 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     const sp = semuaSp.filter(s => kod.has(s.kod))
     setR(semasa => ({ ...semasa, ...(sp.length ? isiDaripadaSp(sp) : { bidang: '', tajuk: '', sk: '', sp: '', objektif: '', kriteria: '' }) }))
   }
+
+  const pilihPelajaran = (no: string) => {
+    const p = pelajaran?.find(x => String(x.no) === no)
+    setPelNo(p?.no)
+    if (p) setR(semasa => ({ ...semasa, bidang: p.bidang, tajuk: p.topik[0] ?? p.nama, sk: p.sk.join('\n'), sp: '', objektif: '', kriteria: '' }))
+  }
+  const togolObjektif = (teks: string, pilih: boolean) => setR(semasa => ({
+    ...semasa,
+    objektif: pilihSp(semasa.objektif, teks, pilih),
+    kriteria: pilihSp(semasa.kriteria, kriteriaDaripadaObjektif(teks), pilih),
+  }))
+
+  /** Objektif yang dipadam turut memadam kriteria yang dijana daripadanya. */
+  const ubahObjektif = (baru: string) => setR(semasa => {
+    // Hanya apabila baris dipadam (bukan semasa menaip dalam satu baris).
+    if (baru.split('\n').length >= semasa.objektif.split('\n').length) return { ...semasa, objektif: baru }
+    const kekal = new Set(baru.split('\n').map(l => l.trim()))
+    const buang = new Set(semasa.objektif.split('\n').map(l => l.trim()).filter(l => l && !kekal.has(l)).map(kriteriaDaripadaObjektif))
+    const kriteria = buang.size ? semasa.kriteria.split('\n').filter(l => !buang.has(l.trim())).join('\n') : semasa.kriteria
+    return { ...semasa, objektif: baru, kriteria }
+  })
 
   async function simpan(event: FormEvent) {
     event.preventDefault()
@@ -99,7 +122,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
             {slotHari.length > 0 && <Medan label="Slot jadual"><select value={r.slotId ?? ''} onChange={e => {
               const s = slotHari.find(x => x.id === e.target.value)
               setR(s ? { ...r, slotId: s.id, kelas: s.kelas, tingkatan: s.tingkatan, mula: s.mula, tamat: s.tamat } : { ...r, slotId: undefined })
-            }}><option value="">Isi secara manual</option>{slotHari.map(s => <option key={s.id} value={s.id}>{s.tingkatan} {s.kelas} · {s.mula}–{s.tamat}</option>)}</select></Medan>}
+            }}><option value="">Isi secara manual</option>{slotHari.map(s => <option key={s.id} value={s.id}>{labelKelas(s.tingkatan, s.kelas)} · {s.mula}–{s.tamat}</option>)}</select></Medan>}
             <Medan label="Tingkatan"><select value={r.tingkatan} onChange={e => ubah('tingkatan', e.target.value)}><option value="">Pilih</option>{['1', '2', '3', '4', '5'].map(t => <option key={t}>{t}</option>)}</select></Medan>
             <Medan label="Kelas"><input value={r.kelas} maxLength={100} onChange={e => ubah('kelas', e.target.value)} /></Medan>
             <Medan label="Murid hadir (hadir \ jumlah)"><input value={r.kehadiran} onChange={e => ubah('kehadiran', e.target.value)} placeholder="28 \ 30" /></Medan>
@@ -120,6 +143,26 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
                   <input type="checkbox" checked={kodDipilih.has(s.kod)} onChange={e => pilihSpRpt(s, e.target.checked)} />{s.kod} {s.tajuk}</label>)}
               </div>)}
             </details>
+          </div> : pelajaran ? <div className="pemilih-sp">
+            <p className="redup">Pilih pelajaran daripada senarai dalam template RPH Tingkatan {r.tingkatan}. Bidang, topik dan SK diisi automatik. Tanda SP dan objektif yang diajar; kriteria kejayaan dijana daripada objektif seperti Tingkatan 1.</p>
+            <div className="grid-medan">
+              <Medan label="Pelajaran (template)" lebar><select value={pel ? String(pel.no) : ''} onChange={e => pilihPelajaran(e.target.value)}>
+                <option value="">Pilih pelajaran</option>
+                {[...new Set(pelajaran.map(p => p.bidang))].map(b => <optgroup key={b} label={b}>
+                  {pelajaran.filter(p => p.bidang === b).map(p => <option key={p.no} value={p.no}>{p.no}. {p.nama} — {p.topik[0]}</option>)}</optgroup>)}
+              </select></Medan>
+            </div>
+            <p className="cadangan">Topik lain: {(topikLainTemplat[r.tingkatan] ?? []).map(x => <button type="button" key={x} className={'cip-sp' + (r.tajuk === x ? ' dipilih' : '')} onClick={() => setR({ ...r, tajuk: x })}>{x}</button>)}</p>
+            {pel && pel.topik.length > 1 && <p className="cadangan">Unit: {pel.topik.map(x => <button type="button" key={x} dir="rtl" className={'cip-sp' + (r.tajuk === x ? ' dipilih' : '')} onClick={() => setR({ ...r, tajuk: x })}>{x}</button>)}</p>}
+            {pel && <details open><summary>Standard Pembelajaran ({pel.sp.filter(sp => barisAda('sp', sp)).length}/{pel.sp.length} dipilih)</summary>
+              {pel.sp.map(sp => <label key={sp} className="pilihan-sp" dir="rtl"><input type="checkbox" checked={barisAda('sp', sp)} onChange={e => ubah('sp', pilihSp(r.sp, sp, e.target.checked))} />{sp}</label>)}
+            </details>}
+            {pel && <details open><summary>Objektif ({objektifPelajaran(pel).flatMap(g => g.item).filter(o => barisAda('objektif', o)).length} dipilih)</summary>
+              {objektifPelajaran(pel).map(g => <div key={g.label} className="bidang-sp">
+                <p><b>{g.label}</b></p>
+                {g.item.map(o => <label key={o} className="pilihan-sp" dir="rtl"><input type="checkbox" checked={barisAda('objektif', o)} onChange={e => togolObjektif(o, e.target.checked)} />{o}</label>)}
+              </div>)}
+            </details>}
           </div> : <div className="pemilih-sp">
             <div className="grid-medan">
               <Medan label="Bidang (dokumen kurikulum)"><select value={bidangLatin.includes(r.bidang) ? r.bidang : ''} onChange={e => setR({ ...r, bidang: e.target.value, tajuk: '', sk: '', sp: '' })}>
@@ -134,29 +177,32 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
             <Medan label={medan.bidang}><input dir="auto" list="senarai-bidang" value={r.bidang} onChange={e => ubah('bidang', e.target.value)} /><datalist id="senarai-bidang">{pilihanTemplat.bidang.map(t => <option key={t} value={t} />)}</datalist></Medan>
             <Medan label={medan.tajuk} lebar><input dir="auto" value={r.tajuk} onChange={e => ubah('tajuk', e.target.value)} /></Medan>
             {teks('sk', 2)}
-            {teks('sp', 3)}
+            <Kumpulan label={medan.sp} lebar><SenaraiBaris label="SP" nilai={r.sp} ubah={v => ubah('sp', v)} /></Kumpulan>
           </div>
         </fieldset>
 
         <fieldset><legend>Kandungan pengajaran</legend>
-          <p className="redup">Satu baris = satu item dalam jadual RPH.</p>
+          <p className="redup">Satu baris = satu item dalam jadual RPH. Tanda kotak untuk memadam beberapa item sekali gus, atau tekan × untuk padam satu.</p>
           <div className="grid-medan">
-            {teks('objektif', 4)}
-            {teks('kriteria', 3)}
-            <Medan label={medan.aktiviti} lebar>
-              <textarea dir="auto" rows={4} value={r.aktiviti} maxLength={1500} onChange={e => ubah('aktiviti', e.target.value)} />
+            <Kumpulan label={medan.objektif} lebar><SenaraiBaris label="Objektif" nilai={r.objektif} ubah={ubahObjektif} /></Kumpulan>
+            <Kumpulan label={medan.kriteria} lebar>
+              <SenaraiBaris label="Kriteria" nilai={r.kriteria} ubah={v => ubah('kriteria', v)} />
+              <button type="button" className="btn-tambah-baris" disabled={!r.objektif.trim()} onClick={() => ubah('kriteria', r.objektif.split('\n').map(kriteriaDaripadaObjektif).filter(Boolean).join('\n'))}>Jana semula kriteria daripada objektif</button>
+            </Kumpulan>
+            <Kumpulan label={medan.aktiviti} lebar>
+              <SenaraiBaris label="Aktiviti" nilai={r.aktiviti} ubah={v => ubah('aktiviti', v)} />
               <select className="tambah-baris" value="" onChange={e => { const v = e.target.value; if (v) ubah('aktiviti', r.aktiviti.trim() ? r.aktiviti.trim() + '\n' + v : v) }}>
                 <option value="">＋ Tambah aktiviti daripada senarai template</option>
                 {aktivitiTemplat.map(g => <optgroup key={g.tajuk} label={g.tajuk}>{g.item.map(i => <option key={i} value={i}>{i}</option>)}</optgroup>)}
               </select>
-            </Medan>
+            </Kumpulan>
           </div>
         </fieldset>
 
         <fieldset><legend>Elemen RPH</legend>
           <div className="grid-medan">
             {(['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai', 'rujukan'] as Medan[]).map(kunci =>
-              <Medan key={kunci} label={medan[kunci]}><MedanPilihan nama={kunci} nilai={r[kunci]} ubah={v => ubah(kunci, v)} pilihan={pilihanTemplat[kunci] ?? []} /></Medan>)}
+              <Kumpulan key={kunci} label={medan[kunci]}><ChipPilihan label={medan[kunci]} nilai={r[kunci]} ubah={v => ubah(kunci, v)} pilihan={pilihanTemplat[kunci] ?? []} /></Kumpulan>)}
             <Medan label={medan.tp}><div className="segmen">{['1', '2', '3', '4', '5', '6'].map(tp => <button type="button" key={tp} className={r.tp === tp ? 'aktif' : ''} onClick={() => ubah('tp', r.tp === tp ? '' : tp)}>{tp}</button>)}</div></Medan>
             <Medan label={medan.refleksi} lebar>
               <select className="tambah-baris" value="" onChange={e => { const v = e.target.value; if (v) ubah('refleksi', r.refleksi.trim() ? r.refleksi.trim() + '\n' + v : v) }}>

@@ -310,3 +310,31 @@ legend { font-weight: 750; font-size: .85rem; color: var(--plum-gelap); padding:
   .kad-arkib { grid-template-columns: auto 1fr; grid-template-areas: "ikon isi" "status status" "tindakan tindakan"; }
   .kad-arkib > .cip { justify-self: start; }
 }
+
+/* Senarai baris kandungan pengajaran: pilih dan padam */
+.senarai-baris { display: grid; gap: .35rem; }
+.senarai-baris ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.senarai-baris li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .4rem; padding: .2rem .3rem; border-radius: .55rem; border: 1px solid transparent; }
+.senarai-baris li.dipilih { background: #fdeef6; border-color: #f0c9de; }
+.senarai-baris li .no { font-size: .75rem; color: var(--redup, #7a6a82); min-width: 1.1rem; text-align: center; }
+.senarai-baris li input[type=checkbox], .alat-baris input[type=checkbox] { width: 1.05rem; height: 1.05rem; padding: 0; margin: 0; accent-color: var(--plum); }
+.senarai-baris li input[dir] { width: 100%; border: 1px solid var(--sempadan-2); border-radius: .55rem; padding: .45rem .6rem; background: #fff; min-width: 0; font-size: 1rem; }
+.alat-baris { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; color: var(--plum-gelap); }
+.alat-baris label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.btn-padam { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid #e7b3c6; background: #fff5f8; color: #9b1c48; border-radius: .55rem; padding: .3rem .65rem; font-size: .8rem; font-weight: 650; cursor: pointer; }
+.btn-padam:disabled { opacity: .45; cursor: default; }
+.btn-x { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; background: transparent; color: #9b1c48; border-radius: .5rem; cursor: pointer; }
+.btn-x:hover { background: #fde6ee; }
+.btn-tambah-baris { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; border: 1px dashed var(--sempadan-2); background: #fdfafc; color: var(--plum-gelap); border-radius: .6rem; padding: .4rem .7rem; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.btn-tambah-baris:disabled { opacity: .5; cursor: default; }
+
+/* Elemen RPH sebagai cip */
+.cip-pilihan { display: grid; gap: .4rem; }
+.cip-senarai { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.cip-nilai { display: inline-flex; align-items: center; gap: .2rem; background: var(--lembut); color: var(--plum-gelap); border: 1px solid var(--sempadan); border-radius: .55rem; padding: .2rem .25rem .2rem .55rem; font-size: .95rem; }
+.cip-nilai button { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border: 0; background: transparent; color: #9b1c48; border-radius: .4rem; cursor: pointer; }
+.cip-nilai button:hover { background: #fde6ee; }
+.btn-kosong { border: 0; background: transparent; color: #9b1c48; font-size: .78rem; text-decoration: underline; cursor: pointer; }
+.cip-tambah { display: grid; grid-template-columns: 1fr; gap: .3rem; }
+.cip-tambah select, .cip-tambah input { width: 100%; border: 1px solid var(--sempadan-2); border-radius: .6rem; padding: .45rem .55rem; background: #fff; min-width: 0; font-size: .85rem; }
+.cip-tambah select { border-style: dashed; background: #fdfafc; color: var(--plum-gelap); }

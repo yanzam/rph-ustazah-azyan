@@ -1,3 +1,4 @@
+import { labelKelas } from '../rph.ts'
 import { useState, type FormEvent } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
@@ -47,7 +48,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         {jadual.filter(s => s.hari === h).sort((a, b) => a.mula.localeCompare(b.mula)).map(s => {
           const c = kelasBagi(s.kelasId)
           return <button key={s.id} className="blok-slot" onClick={() => setBorang(awal('jadual', { id: s.id, hari: s.hari, kelasId: s.kelasId, mula: s.mula, tamat: s.tamat }))}>
-            <small>{s.mula}–{s.tamat} · {tempoh(s.mula, s.tamat)} min</small><strong>Pendidikan Islam</strong><span>{c ? c.tingkatan + ' ' + c.nama : 'Kelas dipadam'}</span>
+            <small>{s.mula}–{s.tamat} · {tempoh(s.mula, s.tamat)} min</small><strong>Pendidikan Islam</strong><span>{c ? labelKelas(c.tingkatan, c.nama) : 'Kelas dipadam'}</span>
           </button>
         })}
       </section>)}
@@ -77,7 +78,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         <div className="grid-medan">
           {borang.jenis === 'jadual' ? <>
             <label className="medan"><span>Hari</span><select value={borang.hari} onChange={e => ubah({ hari: Number(e.target.value) })}>{hariMelayu.map((h, i) => <option key={h} value={i}>{h}</option>)}</select></label>
-            <label className="medan"><span>Kelas</span><select required value={borang.kelasId} onChange={e => ubah({ kelasId: e.target.value })}><option value="">Pilih kelas</option>{kelas.map(c => <option key={c.id} value={c.id}>{c.tingkatan} {c.nama}</option>)}</select></label>
+            <label className="medan"><span>Kelas</span><select required value={borang.kelasId} onChange={e => ubah({ kelasId: e.target.value })}><option value="">Pilih kelas</option>{kelas.map(c => <option key={c.id} value={c.id}>{labelKelas(c.tingkatan, c.nama)}</option>)}</select></label>
             <label className="medan"><span>Masa mula</span><input type="time" required value={borang.mula} onChange={e => ubah({ mula: e.target.value })} /></label>
             <label className="medan"><span>Masa tamat</span><input type="time" required value={borang.tamat} onChange={e => ubah({ tamat: e.target.value })} /></label>
           </> : <>

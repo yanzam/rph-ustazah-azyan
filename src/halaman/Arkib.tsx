@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy, Eye, FileDown, FileText, Pencil, Search, Trash2 } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
-import { salinRph, type Rph } from '../rph.ts'
+import { labelKelas, salinRph, type Rph } from '../rph.ts'
 import { formatTarikh, hariDalamMinggu, namaHari } from '../minggu.ts'
 
 export function Arkib({ k }: { k: Konteks }) {
@@ -61,7 +61,7 @@ export function Arkib({ k }: { k: Konteks }) {
         <div className="ikon-fail"><FileText /></div>
         <div className="isi-arkib">
           <p className="tajuk-arkib" dir="auto">{r.tajuk || 'RPH tanpa topik'}</p>
-          <p className="redup">{r.tarikh ? namaHari[hariDalamMinggu(r.tarikh)] + ', ' + formatTarikh(r.tarikh) : 'Tiada tarikh'} · {r.mula || '—'} · T{r.tingkatan} {r.kelas}</p>
+          <p className="redup">{r.tarikh ? namaHari[hariDalamMinggu(r.tarikh)] + ', ' + formatTarikh(r.tarikh) : 'Tiada tarikh'} · {r.mula || '—'} · {labelKelas(r.tingkatan, r.kelas)}</p>
           {r.sp && <p className="sp-arkib" dir="rtl">{r.sp.split('\n')[0]}</p>}
         </div>
         <span className={'cip ' + (r.status === 'Lengkap' ? 'siap' : 'belum')}>{r.status}</span>

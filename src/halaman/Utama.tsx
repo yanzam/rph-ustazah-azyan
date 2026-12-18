@@ -1,3 +1,4 @@
+import { labelKelas } from '../rph.ts'
 import { ArrowRight, BookOpen, CalendarCheck, CalendarDays, Plus } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import gambarUstazah from '../aset-rph/ustazah-azyan.png'
@@ -23,7 +24,7 @@ export function Utama({ k }: { k: Konteks }) {
       {!slot.length && <p className="kecil-terang">Tiada slot jadual. <button className="pautan-terang" onClick={() => k.buka('jadual')}>Tetapkan jadual mengajar →</button></p>}
       <ul className="senarai-hero">{belum.slice(0, 5).map(s => <li key={s.slot.id + s.tarikh}>
         <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
-        <span><strong>Pendidikan Islam</strong><small>{s.slot.tingkatan} {s.slot.kelas}</small></span>
+        <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</small></span>
       </li>)}</ul>
       <img className="hero-gambar" src={gambarUstazah} alt="" />
     </section>
@@ -54,7 +55,7 @@ export function Utama({ k }: { k: Konteks }) {
       {!slot.length && <p className="redup">Belum ada slot. Tambah kelas dan waktu dalam Jadual Mengajar.</p>}
       <div className="senarai-slot-ringkas">{slot.map(s => <div key={s.slot.id + s.tarikh} className="slot-ringkas">
         <small>{s.hariPendek.toUpperCase()} · {s.slot.mula}</small>
-        <strong>Pendidikan Islam</strong><span>{s.slot.tingkatan} {s.slot.kelas}</span>
+        <strong>Pendidikan Islam</strong><span>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</span>
         <span className={'cip ' + (s.cuti ? 'cuti' : s.rekod ? 'siap' : 'belum')}>{s.cuti ? 'Cuti' : s.rekod ? 'Dijana' : 'Belum dijana'}</span>
       </div>)}</div>
     </section>

@@ -27,3 +27,17 @@ export function bolehLengkap(r: Rph): boolean {
   return wajibLengkap.every(key => r[key]?.trim())
 }
 export const namaSekolah = 'SMK Palong Timur, Segamat, Johor'
+
+const awalanTingkatan = (tingkatan: string) => new RegExp('^\\s*(?:T|Tingkatan\\s*)?' + tingkatan.replace(/\D/g, '') + '(?=\\s|$)\\s*', 'i')
+
+/** Nama kelas tanpa nombor tingkatan di hadapan ("1 Arif" → "Arif"), untuk sel kelas dalam dokumen. */
+export function namaKelas(tingkatan: string, kelas: string): string {
+  if (!tingkatan) return kelas.trim()
+  return kelas.replace(awalanTingkatan(tingkatan), '').trim() || kelas.trim()
+}
+
+/** Label kelas untuk paparan: "1 Arif" sama ada nama kelas sudah mengandungi tingkatan atau tidak. */
+export function labelKelas(tingkatan: string, kelas: string): string {
+  const nama = namaKelas(tingkatan, kelas)
+  return [tingkatan, nama].filter(Boolean).join(' ')
+}

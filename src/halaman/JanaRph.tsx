@@ -4,7 +4,7 @@ import type { Konteks } from '../Ruang.tsx'
 import { agihSp, formatTarikh, julatMinggu, labelJenis, namaCuti, namaHari, senaraiMinggu, spMinggu, tarikhCuti, tarikhSlot, type MingguSekolah } from '../minggu.ts'
 import { slotRph } from '../operasi.ts'
 import { janaRph, type SlotJana } from '../jana.ts'
-import { kosong, type Rph } from '../rph.ts'
+import { kosong, labelKelas, type Rph } from '../rph.ts'
 import type { SpRpt } from '../rpt2027.ts'
 import { templatBagi } from '../wordTemplat.ts'
 
@@ -102,7 +102,7 @@ export function JanaRph({ k }: { k: Konteks }) {
             <span className="masa-slot">{s.slot.mula}</span>
             <div className="isi-slot">
               <p className="tajuk-slot">Pendidikan Islam {s.slot.tingkatan === '1' && <span className="cip kp">KP2027</span>}</p>
-              <p className="redup">{s.slot.tingkatan} {s.slot.kelas}{s.slot.murid ? ' · ' + s.slot.murid + ' murid' : ''} · {s.slot.mula}–{s.slot.tamat}</p>
+              <p className="redup">{labelKelas(s.slot.tingkatan, s.slot.kelas)}{s.slot.murid ? ' · ' + s.slot.murid + ' murid' : ''} · {s.slot.mula}–{s.slot.tamat}</p>
               {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span> : (m.nota?.split('\n')[0] ?? 'SK/SP dibiarkan kosong')}</p>}
             </div>
             <div className="tindakan-slot">
