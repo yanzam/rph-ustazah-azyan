@@ -72,13 +72,14 @@ function App() {
 
   return <main>
     <section className={token ? "panel workspace" : "panel"}>
-      <div className="logo"><BookOpen aria-hidden="true" /></div>
+      <header className="brand"><div className="logo"><BookOpen aria-hidden="true" /><span aria-hidden="true">☾</span></div><div>
       <h1>RPH USTAZAH AZYAN</h1>
       <p className="subject">PENDIDIKAN ISLAM</p>
+      </div></header>
       {token ? <>
-        <h2>Assalamualaikum, Ustazah!</h2>
+        <h2 className="greeting">Assalamualaikum, Ustazah <span aria-hidden="true">🌷</span></h2>
         <ModulRph akses={async (action, payload) => { try { return await request(action, { ...payload, token }) } catch (cause) { if (cause instanceof Error && 'code' in cause && cause.code === 'SESI_TAMAT') { setToken(''); setError(cause.message) } throw cause } }} />
-        <section className="drive" aria-labelledby="tajuk-drive">
+        <details className="drive"><summary><span className="drive-symbol" aria-hidden="true">△</span><span><strong>Google Drive</strong><small>{drive.status}</small></span><span className="drive-settings">Urus sambungan</span></summary><section aria-labelledby="tajuk-drive">
           <h2 id="tajuk-drive">Lokasi Penyimpanan RPH</h2>
           <label htmlFor="pautan-drive">Pautan folder Google Drive</label>
           <div className="input"><input id="pautan-drive" type="url" value={pautan} onChange={event => setPautan(event.target.value)} /></div>
@@ -90,7 +91,7 @@ function App() {
             <button disabled={busy || !pautan.trim()} onClick={() => urusDrive('drive.simpan')}>Simpan pautan</button>
             <button disabled={busy} onClick={() => urusDrive('drive.putus')}>Putuskan sambungan</button>
           </div>
-        </section>
+        </section></details>
         <button disabled={busy} onClick={logout}><LogOut size={18} /> Log keluar</button>
       </> : <>
         <h2>Selamat Datang ke Ruang Pengurusan RPH</h2>

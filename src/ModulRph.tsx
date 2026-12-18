@@ -1,4 +1,6 @@
+import { Plus, BookOpen, Copy, FileText, CalendarDays, Settings, ChartNoAxesColumnIncreasing } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import gambarUstazah from './aset-rph/ustazah-azyan.png'
 import { slotPadaTarikh, tempoh, belumLengkap } from './jadual'
 import { operasiKosong, slotRph, type Operasi } from './operasi'
 import { TetapanOperasi } from './TetapanOperasi'
@@ -162,19 +164,18 @@ export function ModulRph({ akses }: { akses: (action: string, payload?: Record<s
   if (pratonton) return <PratontonRph rekod={pratonton} tutup={() => setPratonton(undefined)} muatNaik={pratonton.id && pratonton.versi ? async pdf => { await akses('drive.pdf', { id: pratonton.id, versi: pratonton.versi, pdf }); await muat() } : undefined} />
 
   return <section className="rph">
-    <div className="actions">
-      <button disabled={sibuk} onClick={() => { setBorang(kosong()); setMod('borang') }}>Cipta RPH</button>
-      <button disabled={sibuk} onClick={() => setMod('senarai')}>Rekod RPH</button>
-      <button disabled={sibuk} onClick={() => setMod('salin')}>Salin RPH terdahulu</button>
-      <button disabled={sibuk} onClick={() => setMod('dskp')}>DSKP Pendidikan Islam</button>
-    </div>
-    <div className="actions">
-      <button disabled={sibuk} onClick={() => setMod('takwim')}>Takwim KPM</button>
-      <button disabled={sibuk} onClick={() => setMod('tetapan')}>Jadual waktu dan tetapan</button>
-    </div>
+    <section className="hero-rph"><div className="hero-copy"><h2>Rancang pengajaran<br />dengan lebih mudah</h2><span className="brush" /></div><div className="hero-portrait"><img src={gambarUstazah} alt="Ilustrasi Ustazah Azyan membawa buku" /></div>
+      <button className="create-rph" disabled={sibuk} onClick={() => { setBorang(kosong()); setMod('borang') }}><Plus />Cipta RPH</button>
+    </section>
+    <nav className="dashboard-menu" aria-label="Menu utama">
+      <button disabled={sibuk} onClick={() => setMod('senarai')}><FileText />Rekod RPH</button>
+      <button disabled={sibuk} onClick={() => setMod('salin')}><Copy />Salin RPH</button>
+      <button disabled={sibuk} onClick={() => setMod('dskp')}><BookOpen /><span>DSKP<br />Pendidikan Islam</span></button>
+      <button disabled={sibuk} onClick={() => setMod('takwim')}><CalendarDays />Takwim KPM</button>
+      <button disabled={sibuk} onClick={() => setMod('tetapan')}><Settings />Jadual &amp; tetapan</button>
+    </nav>
     {mod === 'senarai' && <section className="ringkasan-rph">
-      <h2>Ringkasan RPH</h2>
-      <p>{rekod.length} rekod · {bulanRekod.length} bulan ini · {new Set(rekod.filter(item => item.minggu).map(item => item.tarikh.slice(0, 4) + '-' + item.minggu)).size} minggu direkodkan</p>
+      <h2><ChartNoAxesColumnIncreasing />Ringkasan RPH</h2><div className="stats"><div><FileText /><p><strong>{rekod.length}</strong><span>rekod</span></p></div><div><CalendarDays /><p><strong>{bulanRekod.length}</strong><span>bulan ini</span></p></div><div><CalendarDays /><p><strong>{new Set(rekod.filter(item => item.minggu).map(item => item.tarikh.slice(0, 4) + '-' + item.minggu)).size}</strong><span>minggu</span></p></div></div>
       <h3>Status RPH esok</h3>
       {silibusEsok ? <p>{silibusEsok.sekolah ? tertunggak.length + ' slot belum lengkap.' : 'Tiada sesi sekolah dalam takwim.'}</p> : <p>Tarikh ini belum tersedia dalam takwim.</p>}
       {tertunggak.length > 0 && <ul>{tertunggak.map(slot => <li key={slot.id}>{slot.kelas} · {slot.mula}</li>)}</ul>}
@@ -271,13 +272,13 @@ export function ModulRph({ akses }: { akses: (action: string, payload?: Record<s
       </select>
       <div className="actions"><button type="button" disabled={sibuk} onClick={() => setPratonton({ ...borang, id: undefined, versi: undefined, drive: undefined })}>Pratonton RPH</button><button disabled={sibuk}>Simpan RPH</button></div>
     </form> : <>
-      <h2>{mod === 'salin' ? 'Pilih RPH untuk disalin' : 'Rekod RPH'}</h2>
+      <h2>{mod === 'salin' ? 'Pilih RPH untuk disalin' : 'Rekod terkini'}</h2>
       <label htmlFor="carian-rph">Cari tarikh, bulan (TTTT-BB), minggu, tingkatan, kelas atau tajuk</label>
-      <input id="carian-rph" type="search" value={carian} onChange={event => setCarian(event.target.value)} />
+      <input placeholder="Cari rekod RPH (cth: tajuk, tarikh...)" id="carian-rph" type="search" value={carian} onChange={event => setCarian(event.target.value)} />
       <button disabled={sibuk} onClick={() => operasi(muat)}>Muat semula</button>
       {!hasil.length && <p>{sibuk ? 'Memuatkan rekod…' : 'Tiada rekod sepadan.'}</p>}
-      <ul className="senarai-rph">{hasil.map(item => <li key={item.id}>
-        <strong>{item.tajuk || 'RPH tanpa tajuk'}</strong>
+      <ul className="senarai-rph record-cards">{hasil.map(item => <li key={item.id}>
+        <div className="record-title"><FileText /><strong>{item.tajuk || 'RPH tanpa tajuk'}</strong><span className={'status-badge ' + (item.status === 'Lengkap' ? 'complete' : 'draft')}>{item.status}</span></div>
         <p>{item.tarikh} · Minggu {item.minggu || '—'} · {item.kelas || 'Kelas belum dipilih'} · {item.status}</p>
         <div className="actions">
           <button disabled={sibuk} onClick={() => pilih(item)}>{mod === 'salin' ? 'Salin RPH ini' : 'Lihat atau edit'}</button>
