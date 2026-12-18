@@ -17,7 +17,7 @@ export function Utama({ k }: { k: Konteks }) {
     <section className="kad-hero">
       <span className="cip-terang"><Plus size={13} />TINDAKAN UTAMA</span>
       <h2>Jana RPH Baru</h2>
-      <p>Sesi minggu ini disenaraikan ikut jadual anda. Tekan Jana, dan RPH diisi daripada template serta RPT 2027.</p>
+      <p>Sesi minggu ini disenaraikan ikut jadual anda. Tekan Jana untuk menyediakan RPH dengan maklumat kelas dan tarikh, kemudian pilih SK dan SP dalam borang.</p>
       <button className="btn-putih" onClick={() => { k.setMinggu(semasa); k.buka('jana') }}>Mula jana <ArrowRight size={16} /></button>
       <hr />
       <p className="kecil-terang">MENUNGGU DIJANA · {belum.length}</p>

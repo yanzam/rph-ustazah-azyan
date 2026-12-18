@@ -39,7 +39,7 @@ export function JanaRph({ k }: { k: Konteks }) {
   const belum = senarai.filter(s => !s.rekod && !s.cuti)
   const tingkatan = [...new Set(senarai.map(s => s.slot.tingkatan))]
 
-  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, s.sp, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh])
+  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh])
   async function jana(sasaran: SlotMinggu[]) {
     if (!sasaran.length) return
     setSibuk(true)
@@ -103,7 +103,7 @@ export function JanaRph({ k }: { k: Konteks }) {
             <div className="isi-slot">
               <p className="tajuk-slot">Pendidikan Islam {s.slot.tingkatan === '1' && <span className="cip kp">KP2027</span>}</p>
               <p className="redup">{labelKelas(s.slot.tingkatan, s.slot.kelas)}{s.slot.murid ? ' · ' + s.slot.murid + ' murid' : ''} · {s.slot.mula}–{s.slot.tamat}</p>
-              {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span> : (m.nota?.split('\n')[0] ?? 'SK/SP dibiarkan kosong')}</p>}
+              {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span>Cadangan RPT: <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span></span> : (m.nota?.split('\n')[0] ?? 'SK/SP dibiarkan kosong')}</p>}
             </div>
             <div className="tindakan-slot">
               {!s.rekod && !s.cuti && s.slot.murid ? <div className="stepper" aria-label="Bilangan murid hadir">
