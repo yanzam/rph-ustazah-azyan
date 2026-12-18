@@ -12,12 +12,17 @@ export function templatBagi(tingkatan: string): { url: string; nama: string } {
   return { url: templatT1, nama: 'RPH TG.1 P.ISLAM' }
 }
 
-export async function wordDaripadaTemplat(r: Rph): Promise<Blob> {
+/** Bahagian fail Word (docx) selepas template diisi dengan RPH. Digunakan untuk Word dan PDF. */
+export async function failWordDiisi(r: Rph): Promise<Record<string, Uint8Array>> {
   const { url } = templatBagi(r.tingkatan)
   const respons = await fetch(url)
   if (!respons.ok) throw new Error('Template Word tidak dapat dimuatkan.')
   const fail = unzipSync(new Uint8Array(await respons.arrayBuffer()))
   fail['word/document.xml'] = strToU8(isiDokumen(strFromU8(fail['word/document.xml']), r))
-  const zip = zipSync(fail)
+  return fail
+}
+
+export async function wordDaripadaTemplat(r: Rph): Promise<Blob> {
+  const zip = zipSync(await failWordDiisi(r))
   return new Blob([Uint8Array.from(zip).buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
 }

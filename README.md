@@ -11,7 +11,7 @@ Aplikasi kini mempunyai menu sisi (laptop) dan bar bawah (telefon): Utama, Jana 
 - **Word** mengisi terus template asal (`src/templat/rph-t1.docx`, `rph-t3.docx`, `rph-t4.docx`) mengikut tingkatan. Tingkatan 2 dan 5 menggunakan template Tingkatan 1. Pilihan dropdown dalam borang (Peta i-Think, Aras, KBAT, PAK-21, EMK, BBM, Nilai, Aktiviti, Refleksi) diambil daripada kawalan dropdown template (`src/pilihanTemplat.ts`).
 - **Tingkatan 3 dan 4** memilih pelajaran daripada senarai dropdown dalam template TG3/TG4 (`src/pelajaranT34.ts`): topik, SK, SP, objektif dan ringkasan aktiviti setiap tingkatan. Template tidak menyediakan senarai kriteria kejayaan, jadi kriteria dijana daripada objektif seperti Tingkatan 1 ("داڤت" + objektif). Fail data dijana semula daripada template jika template berubah.
 - **Borang**: SP, objektif, kriteria dan aktiviti dipaparkan satu baris setiap item. Tanda beberapa item untuk dipadam sekali gus, atau tekan × untuk padam satu. Elemen RPH dipaparkan sebagai cip yang boleh dipadam dengan satu klik.
-- **PDF** kekal menggunakan cara lama (kanvas → imej → jsPDF), kini dengan susun atur jadual Jawi seperti template dan sokongan berbilang halaman.
+- **PDF** kekal menggunakan cara lama (kanvas → imej → jsPDF), tetapi kini dilukis terus daripada fail Word yang sama (`src/renderWord.ts`): template diisi, kemudian kepala (logo, tajuk, bentuk biru), jadual (lebar lajur, sel bercantum, warna label, sempadan berganda/bertitik, jadual TP) dan kotak tandatangan dilukis ikut XML Word. Jadi reka bentuk PDF sama dengan Word bagi T1, T3 dan T4. Saiz halaman ialah Letter seperti template. Fon Jawi ialah Arabic Typesetting jika ada pada peranti (Windows); jika tiada, Noto Naskh Arabic digunakan dengan saiz diselaraskan. Kotak tandatangan tidak lagi bertindih dengan jadual: ia diletakkan di bawah halaman, dan baris terakhir dibawa ke halaman baharu bersamanya jika tidak muat.
 - **Arkib** menyimpan rekod dalam Google Sheets seperti dahulu. PDF dan Word boleh dimuat turun semula pada bila-bila masa, dan PDF boleh disimpan ke Google Drive.
 
 ### Kemas kini Apps Script
@@ -75,7 +75,7 @@ Jalankan `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/
 
 ## Pratonton dan eksport dalam aplikasi
 
-Buka borang atau rekod RPH, kemudian pilih Pratonton RPH. Pratonton dan PDF menggunakan jadual A4 yang sama, dengan PDF berasaskan imej. Fail Word mengandungi jadual dan teks yang boleh disunting. Untuk kandungan yang melebihi saiz minimum, eksport meminta guru memendekkan atau menyusun teks sebelum menjana fail.
+Buka borang atau rekod RPH, kemudian pilih Pratonton RPH. Pratonton dan PDF dilukis daripada fail Word yang sama (saiz Letter), dengan PDF berasaskan imej. Fail Word mengandungi jadual dan teks yang boleh disunting. Untuk kandungan yang melebihi saiz minimum, eksport meminta guru memendekkan atau menyusun teks sebelum menjana fail.
 
 ## Import fail JSON DSKP
 
