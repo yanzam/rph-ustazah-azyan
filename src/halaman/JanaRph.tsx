@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, FileText, Minus, Pencil, Plus, Sparkles } from 'lucide-react'
+import type { Konteks } from '../Ruang.tsx'
+import { agihSp, formatTarikh, julatMinggu, labelJenis, namaCuti, namaHari, senaraiMinggu, spMinggu, tarikhCuti, tarikhSlot, type MingguSekolah } from '../minggu.ts'
+import { slotRph } from '../operasi.ts'
+import { janaRph, type SlotJana } from '../jana.ts'
+import { kosong, type Rph } from '../rph.ts'
+import type { SpRpt } from '../rpt2027.ts'
+import { templatBagi } from '../wordTemplat.ts'
+
+export type SlotMinggu = { slot: SlotJana; tarikh: string; hariPendek: string; rekod?: Rph; cuti: boolean; sp: SpRpt[] }
+
+export const TEMPAT_LALAI = 'بيليق درجه'
+
+export function slotMinggu(k: Konteks, m: MingguSekolah): SlotMinggu[] {
+  const slot = slotRph(k.operasi).filter(s => s.hari >= 1 && s.hari <= 5)
+    .sort((a, b) => a.hari - b.hari || a.mula.localeCompare(b.mula))
+  const cutiHari = tarikhCuti(m)
+  const sp = spMinggu(m)
+  const agihan = new Map<string, SpRpt[]>()
+  for (const kelasId of new Set(slot.map(s => s.kelasId))) {
+    const milik = slot.filter(s => s.kelasId === kelasId && s.tingkatan === '1' && tarikhSlot(m, s.hari) !== cutiHari)
+    agihSp(milik, sp).forEach((nilai, s) => agihan.set(s.id, nilai))
+  }
+  return slot.map(s => {
+    const tarikh = tarikhSlot(m, s.hari)
+    const rekod = k.rekod.find(r => r.tarikh === tarikh && (r.slotId ? r.slotId === s.id : r.kelas === s.kelas && r.mula === s.mula))
+    return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || tarikh === cutiHari, sp: agihan.get(s.id) ?? [] }
+  })
+}
+
+export function JanaRph({ k }: { k: Konteks }) {
+  const m = k.minggu
+  const senarai = slotMinggu(k, m)
+  const [hadir, setHadir] = useState<Record<string, number>>({})
+  const [paparSp, setPaparSp] = useState(true)
+  const [sibuk, setSibuk] = useState(false)
+  const indeks = senaraiMinggu.indexOf(m)
+  const belum = senarai.filter(s => !s.rekod && !s.cuti)
+  const tingkatan = [...new Set(senarai.map(s => s.slot.tingkatan))]
+
+  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, s.sp, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh])
+  async function jana(sasaran: SlotMinggu[]) {
+    if (!sasaran.length) return
+    setSibuk(true)
+    let berjaya = 0
+    try {
+      for (const s of sasaran) { await k.simpan(bina(s), true); berjaya++ }
+      k.maklum(berjaya + ' RPH dijana dan disimpan dalam Arkib.')
+    } catch (error) {
+      k.maklum((berjaya ? berjaya + ' RPH disimpan. ' : '') + (error instanceof Error ? error.message : 'RPH tidak dapat dijana.'), true)
+    } finally {
+      await k.muatRekod().catch(() => undefined)
+      setSibuk(false)
+    }
+  }
+  const tukar = (n: number) => { const baru = senaraiMinggu[indeks + n]; if (baru) k.setMinggu(baru) }
+
+  return <div className="halaman-jana">
+    <section className="kad-minggu">
+      <div className="minggu-atas">
+        <div>
+          <p className="cip-terang-kecil"><span className="titik-oren" />SESI 2027 · {labelJenis(m)}</p>
+          <h2>Minggu {m.minggu} · {julatMinggu(m)}</h2>
+        </div>
+        <div className="navigasi-minggu">
+          <button aria-label="Minggu sebelumnya" disabled={indeks <= 0} onClick={() => tukar(-1)}><ChevronLeft /></button>
+          <label className="pilih-minggu"><span className="sr">Pilih minggu</span>
+            <select value={indeks} onChange={e => k.setMinggu(senaraiMinggu[Number(e.target.value)])}>
+              {senaraiMinggu.map((w, i) => <option key={i} value={i}>Minggu {w.minggu} · {julatMinggu(w)}{w.jenis === 'cuti' ? ' (Cuti)' : ''}</option>)}
+            </select><ChevronDown size={16} /></label>
+          <button aria-label="Minggu seterusnya" disabled={indeks >= senaraiMinggu.length - 1} onClick={() => tukar(1)}><ChevronRight /></button>
+        </div>
+      </div>
+      <div className="minggu-bawah">
+        <span className="cip-template"><FileText size={14} />Template <b>{(tingkatan.length ? tingkatan : ['1']).map(t => templatBagi(t).nama).join(', ')}</b></span>
+        <span className="kiraan">{senarai.filter(s => s.rekod).length}/{senarai.filter(s => !s.cuti).length} RPH dijana</span>
+        <button className="btn-putih" disabled={sibuk || !belum.length} onClick={() => jana(belum)}><Sparkles size={16} />{sibuk ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>
+      </div>
+    </section>
+
+    {m.jenis !== 'pdp' && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
+    {m.cutiSebahagian && <div className="banner"><strong>Cuti umum:</strong> {namaCuti(m)} ({formatTarikh(tarikhCuti(m) ?? '')}). Slot pada hari ini tidak dijana.</div>}
+    {!senarai.length && <div className="banner kosong">Belum ada slot jadual mengajar. <button className="pautan" onClick={() => k.buka('jadual')}>Tetapkan jadual →</button></div>}
+
+    <div className="baris-alat">
+      <span>{belum.length ? <><span className="titik-oren" /> Belum dijana <b className="bilangan">{belum.length}</b></> : 'Semua RPH minggu ini telah dijana.'}</span>
+      <label className="suis"><input type="checkbox" checked={paparSp} onChange={e => setPaparSp(e.target.checked)} /><span />Papar SK/SP</label>
+    </div>
+
+    {[1, 2, 3, 4, 5].map(hari => {
+      const hariIni = senarai.filter(s => s.slot.hari === hari)
+      if (!hariIni.length) return null
+      const belumHari = hariIni.filter(s => !s.rekod && !s.cuti)
+      return <section key={hari} className="kumpulan-hari">
+        <div className="kepala-hari"><h3>{namaHari[hari]} <small>{formatTarikh(hariIni[0].tarikh)}</small></h3>
+          {belumHari.length > 0 && <button className="btn-garis kecil" disabled={sibuk} onClick={() => jana(belumHari)}><Plus size={14} />Jana {namaHari[hari]} · {belumHari.length}</button>}</div>
+        {hariIni.map(s => {
+          const kunci = s.slot.id + s.tarikh
+          const bilangan = hadir[kunci] ?? s.slot.murid ?? 0
+          return <article key={kunci} className={'kad-slot' + (s.rekod ? ' siap' : '') + (s.cuti ? ' cuti' : '')}>
+            <span className="masa-slot">{s.slot.mula}</span>
+            <div className="isi-slot">
+              <p className="tajuk-slot">Pendidikan Islam {s.slot.tingkatan === '1' && <span className="cip kp">KP2027</span>}</p>
+              <p className="redup">{s.slot.tingkatan} {s.slot.kelas}{s.slot.murid ? ' · ' + s.slot.murid + ' murid' : ''} · {s.slot.mula}–{s.slot.tamat}</p>
+              {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span> : (m.nota?.split('\n')[0] ?? 'SK/SP dibiarkan kosong')}</p>}
+            </div>
+            <div className="tindakan-slot">
+              {!s.rekod && !s.cuti && s.slot.murid ? <div className="stepper" aria-label="Bilangan murid hadir">
+                <button aria-label="Kurang" onClick={() => setHadir({ ...hadir, [kunci]: Math.max(0, bilangan - 1) })}><Minus size={14} /></button>
+                <span><b>{bilangan}</b><small>hadir</small></span>
+                <button aria-label="Tambah" onClick={() => setHadir({ ...hadir, [kunci]: Math.min(s.slot.murid ?? 99, bilangan + 1) })}><Plus size={14} /></button>
+              </div> : null}
+              {s.rekod ? <>
+                <span className={'cip ' + (s.rekod.status === 'Lengkap' ? 'siap' : 'belum')}>{s.rekod.status === 'Lengkap' ? 'Dijana' : s.rekod.status}</span>
+                <button className="btn-ikon" aria-label="Edit RPH" onClick={() => k.edit(s.rekod!)}><Pencil size={16} /></button>
+                <button className="btn-utama kecil" onClick={() => k.pratonton(s.rekod!)}><Eye size={15} />Lihat</button>
+              </> : !s.cuti && <>
+                <button className="btn-ikon" aria-label="Edit sebelum jana" onClick={() => k.edit(bina(s))}><Pencil size={16} /></button>
+                <button className="btn-utama kecil" disabled={sibuk} onClick={() => jana([s])}><Sparkles size={15} />Jana</button>
+              </>}
+            </div>
+          </article>
+        })}
+      </section>
+    })}
+
+    <button className="btn-manual" onClick={() => k.edit({ ...kosong(), tarikh: m.mula, minggu: String(m.minggu) })}>+ Jana luar jadual (manual)</button>
+  </div>
+}

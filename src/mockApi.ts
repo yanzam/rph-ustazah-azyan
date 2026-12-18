@@ -1,0 +1,63 @@
+// Backend olok-olok untuk pembangunan setempat sahaja (npm run dev tanpa VITE_API_URL). PIN: 123456
+import type { Balasan } from './api.ts'
+
+type Stor = { rekod: Record<string, unknown>[]; operasi: { kelas: Record<string, unknown>[]; tempat: Record<string, unknown>[]; jadual: Record<string, unknown>[] }; autoPdf: boolean; drive: string }
+const KUNCI = 'rph-mock'
+function baca(): Stor {
+  const asal = localStorage.getItem(KUNCI)
+  if (asal) return JSON.parse(asal)
+  return { rekod: [], operasi: { kelas: [], tempat: ['بيليق درجه', 'سوراو', 'بيليق ڤنديديقن إسلام'].map(nama => ({ id: crypto.randomUUID(), nama })), jadual: [] }, autoPdf: false, drive: '' }
+}
+const tulis = (s: Stor) => localStorage.setItem(KUNCI, JSON.stringify(s))
+
+export async function mockRequest(action: string, p: Record<string, unknown>): Promise<Balasan> {
+  await new Promise(r => setTimeout(r, 120))
+  const s = baca()
+  const ralat = (mesej: string) => { throw new Error(mesej) }
+  switch (action) {
+    case 'masuk': return p.pin === '123456' ? { token: 'mock' } : ralat('PIN tidak sah.')
+    case 'keluar': return {}
+    case 'rph.senarai': return { rekod: s.rekod as never }
+    case 'rph.rujukan': return { dskp: [] }
+    case 'rph.simpan': {
+      const versi = new Date().toISOString()
+      const rekod = p.rekod as Record<string, unknown>
+      if (p.id) {
+        const i = s.rekod.findIndex(r => r.id === p.id)
+        if (i < 0) ralat('Rekod RPH tidak ditemui.')
+        s.rekod[i] = { ...rekod, id: p.id, versi, drive: s.rekod[i].drive }
+        tulis(s)
+        return { id: String(p.id), versi }
+      }
+      const id = crypto.randomUUID()
+      s.rekod.push({ ...rekod, id, versi })
+      tulis(s)
+      return { id, versi }
+    }
+    case 'rph.padam': s.rekod = s.rekod.filter(r => r.id !== p.id); tulis(s); return {}
+    case 'operasi.senarai': return { operasi: s.operasi as never }
+    case 'operasi.simpan': {
+      const jenis = p.jenis as keyof Stor['operasi']
+      const item: Record<string, unknown> = { ...(p.item as Record<string, unknown>), id: (p.id as string) || crypto.randomUUID() }
+      if (jenis === 'jadual') item.mataPelajaran = 'Pendidikan Islam'
+      const senarai = s.operasi[jenis]
+      const i = senarai.findIndex(x => x.id === item.id)
+      if (i >= 0) senarai[i] = item; else senarai.push(item)
+      tulis(s)
+      return { id: String(item.id) }
+    }
+    case 'operasi.padam': {
+      const jenis = p.jenis as keyof Stor['operasi']
+      s.operasi[jenis] = s.operasi[jenis].filter(x => x.id !== p.id)
+      tulis(s)
+      return {}
+    }
+    case 'drive.mod': if (typeof p.autoPdf === 'boolean') { s.autoPdf = p.autoPdf; tulis(s) } return { autoPdf: s.autoPdf }
+    case 'drive.status': case 'drive.uji': return { status: s.drive ? 'Disambungkan (olok-olok)' : 'Belum disambungkan' }
+    case 'drive.simpan': s.drive = String(p.pautan); tulis(s); return { status: 'Disambungkan (olok-olok)' }
+    case 'drive.putus': s.drive = ''; tulis(s); return { status: 'Belum disambungkan' }
+    case 'drive.pdf': return { url: '#' }
+    case 'dskp.import': return { diimport: 0, dilangkau: 0 }
+  }
+  return ralat('Tindakan tidak dikenali: ' + action)
+}

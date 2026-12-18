@@ -1,35 +1,16 @@
-﻿import { strToU8, zipSync } from 'fflate'
-import { jsPDF } from 'jspdf'
+﻿import { jsPDF } from 'jspdf'
 import logoKpm from './aset-rph/kpm.png'
 import logoSekolah from './aset-rph/sekolah.png'
 import tajukJawi from './aset-rph/tajuk.jpeg'
-import type { Rph } from './ModulRph'
+import { namaSekolah, type Rph } from './rph.ts'
+export { namaSekolah }
+import { barisTeks, hariJawi, masaRph, tarikhRph, wordDaripadaTemplat } from './wordTemplat.ts'
 
 const aset = [logoKpm, tajukJawi, logoSekolah]
-const namaSekolah = 'SMK Palong Timur, Segamat, Johor'
-const xml = (s: string) => s.replace(/[&<>"']/g, char =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!)
-const gabung = (...s: string[]) => s.filter(Boolean).join(' | ')
 
-export function barisDokumen(r: Rph): [string, string][] {
-  const date = new Date(r.tarikh + 'T00:00:00Z')
-  const hari = Number.isFinite(date.valueOf()) ? new Intl.DateTimeFormat('ms-MY', { weekday: 'long', timeZone: 'UTC' }).format(date) : ''
-  return [
-    ['Minggu / Tarikh / Hari', gabung(r.minggu, r.tarikh, hari)],
-    ['Tingkatan / Kelas', gabung(r.tingkatan, r.kelas)],
-    ['Kehadiran / Tempat', gabung(r.kehadiran, r.tempat)],
-    ['Mata pelajaran / Masa', gabung('Pendidikan Islam', r.mula, r.tamat)],
-    ['Bidang / Tajuk', gabung(r.bidang, r.tajuk)],
-    ['Standard Kandungan', r.sk], ['Standard Pembelajaran', r.sp],
-    ['Objektif pembelajaran', r.objektif], ['Kriteria kejayaan', r.kriteria],
-    ['Ringkasan aktiviti PdP', r.aktiviti],
-    ['Aras / KBAT / PAK-21', gabung(r.aras, r.kbat, r.pak21)],
-    ['Pentaksiran / EMK / Nilai', gabung(r.pentaksiran, r.emk, r.nilai)],
-    ['BBM / Sumber', gabung(r.bbm, r.rujukan)],
-    ['Tahap penguasaan', ['1', '2', '3', '4', '5', '6'].map(tp => '[' + (tp === r.tp ? 'X' : ' ') + '] ' + tp).join('   ')],
-    ['Refleksi', r.refleksi], ['Catatan / Tandatangan', ''],
-  ]
-}
+const FON = '"Noto Naskh Arabic", "Traditional Arabic", Arial, sans-serif'
+const LEBAR = 1240, TINGGI = 1754, KIRI = 65, KANAN = 1175, BAWAH = 1690
+const SAIZ = 19, JARAK = 9
 
 export function balut(teks: string, muat: (line: string) => boolean): string[] {
   return teks.split(/\r?\n/).flatMap(paragraph => {
@@ -39,19 +20,51 @@ export function balut(teks: string, muat: (line: string) => boolean): string[] {
       if (muat(line + word)) {
         line += word
       } else {
-        if (line) lines.push(line)
+        if (line.trim()) lines.push(line.trim())
         line = ''
-        for (const char of word) {
-          if (line && !muat(line + char)) {
-            lines.push(line)
-            line = ''
-          }
+        for (const char of word.trim()) {
+          if (line && !muat(line + char)) { lines.push(line); line = '' }
           line += char
         }
       }
     }
-    return [...lines, line]
+    return [...lines, line.trim()]
   })
+}
+
+type Sel = { teks: string; lebar: number; label?: boolean; tengah?: boolean }
+type Baris = { sel: Sel[]; kumpulan?: { label: string; mula: boolean } }
+
+/** Susunan jadual sama seperti template RPH (kanan ke kiri). */
+export function barisDokumen(r: Rph): Baris[] {
+  const L = 210, isi = KANAN - KIRI - L
+  const l2 = L * 0.72
+  const separuh = (isi - l2) / 2
+  const pasangan = (a: string, nilaiA: string, b: string, nilaiB: string): Baris => ({ sel: [{ teks: a, lebar: L, label: true }, { teks: nilaiA, lebar: separuh }, { teks: b, lebar: l2, label: true }, { teks: nilaiB, lebar: separuh }] })
+  const kumpulan = (label: string, senarai: string[], minimum = 1): Baris[] => {
+    const item = senarai.length ? senarai : Array(minimum).fill('')
+    return item.map((teks, i) => ({ sel: [{ teks: i === 0 ? label : '', lebar: L, label: true }, { teks: String(i + 1), lebar: 42, tengah: true }, { teks, lebar: isi - 42 }], kumpulan: { label, mula: i === 0 } }))
+  }
+  const tp = ['6', '5', '4', '3', '2', '1'].map(n => n === r.tp ? '[ ' + n + ' ✓ ]' : n).join('     ')
+  const sebaris = (label: string, nilai: string): Baris => ({ sel: [{ teks: label, lebar: L, label: true }, { teks: nilai, lebar: isi }] })
+  const sisa = (isi - 2 * l2) / 3
+  return [
+    { sel: [{ teks: 'ميڠݢو', lebar: L, label: true }, { teks: r.minggu, lebar: sisa * 0.6, tengah: true }, { teks: 'تاريخ', lebar: l2, label: true }, { teks: tarikhRph(r.tarikh), lebar: sisa * 1.2, tengah: true }, { teks: 'هاري', lebar: l2, label: true }, { teks: hariJawi(r.tarikh), lebar: sisa * 1.2, tengah: true }] },
+    { sel: [{ teks: 'كلس \\ تيڠكتن', lebar: L, label: true }, { teks: r.tingkatan, lebar: sisa * 0.3, tengah: true }, { teks: r.kelas, lebar: sisa * 0.7, tengah: true }, { teks: 'موريد حاضير', lebar: l2, label: true }, { teks: r.kehadiran, lebar: sisa, tengah: true }, { teks: 'تمڤت', lebar: l2, label: true }, { teks: r.tempat, lebar: sisa, tengah: true }] },
+    { sel: [{ teks: 'مات ڤلاجرن', lebar: L, label: true }, { teks: 'ڤنديديقن إسلام', lebar: sisa, tengah: true }, { teks: 'ماس', lebar: l2, label: true }, { teks: masaRph(r), lebar: sisa, tengah: true }, { teks: 'بيدڠ \\ ڤركارا', lebar: l2, label: true }, { teks: r.bidang, lebar: sisa, tengah: true }] },
+    sebaris('توڤيک', r.tajuk),
+    sebaris('ستندرد کاندوڠن', r.sk),
+    ...kumpulan('ستندرد ڤمبلاجرن', barisTeks(r.sp)),
+    ...kumpulan('اوبجيکتيف ڤمبلاجرن', barisTeks(r.objektif)),
+    ...kumpulan('كريتيريا كجاياءن', barisTeks(r.kriteria)),
+    ...kumpulan('ريڠكسن اكتيۏيتي', barisTeks(r.aktiviti)),
+    pasangan('ڤتا ڤميكيرن', r.peta, 'ارس ڤمبلاجرن', r.aras),
+    pasangan('كبات (KBAT)', r.kbat, 'ڤنتكسيرن دان ڤنيلاين', r.pentaksiran),
+    pasangan('ڤمبلاجرن ابد ك-21', r.pak21, 'ايليمن مرنتس كوريكولوم (EMK)', r.emk),
+    pasangan('باهن بنتو مڠاجر', r.bbm, 'نيلاي \\ كماهيرن انسانية', r.nilai),
+    pasangan('روجوعن\\سومبر', r.rujukan, 'تاهڤ ڤڠواساءن', tp),
+    sebaris('ريفليكسي', r.refleksi || 'ڤنچاڤاين اوبجيكتيف :'),
+  ]
 }
 
 async function imej(url: string): Promise<HTMLImageElement> {
@@ -61,112 +74,143 @@ async function imej(url: string): Promise<HTMLImageElement> {
   return img
 }
 
-export async function sediakanDokumen(r: Rph) {
+function halamanBaru(): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas')
-  canvas.width = 1240
-  canvas.height = 1754
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Pelayar tidak dapat menyediakan dokumen.')
-  const c = context
-  const rows = barisDokumen(r)
-  let ukuran = 0
-  let susunan: { label: string[]; nilai: string[]; tinggi: number }[] = []
-  for (let saiz = 23; saiz >= 17; saiz--) {
-    c.font = saiz + 'px Arial'
-    const baris = rows.map(([label, nilai]) => {
-      const left = balut(label, line => c.measureText(line).width <= 245)
-      const right = balut(nilai, line => c.measureText(line).width <= 815)
-      return { label: left, nilai: right, tinggi: Math.max(left.length, right.length) * (saiz + 5) + 12 }
-    })
-    if (baris.reduce((sum, row) => sum + row.tinggi, 0) <= 1420) {
-      ukuran = saiz
-      susunan = baris
-      break
-    }
-  }
-  if (!ukuran) throw new Error('Kandungan melebihi ruang satu halaman A4 pada saiz tulisan minimum. Isi borang masih tersedia untuk disunting.')
+  canvas.width = LEBAR
+  canvas.height = TINGGI
+  const c = canvas.getContext('2d')
+  if (!c) throw new Error('Pelayar tidak dapat menyediakan dokumen.')
   c.fillStyle = '#fff'
-  c.fillRect(0, 0, canvas.width, canvas.height)
-  const gambar = await Promise.all(aset.map(imej))
-  const kotak = [[65, 55, 185, 82], [306, 60, 622, 100], [1030, 48, 145, 100]]
-  gambar.forEach((img, i) => {
-    const [x, y, w, h] = kotak[i]
-    const scale = Math.min(w / img.width, h / img.height)
-    c.drawImage(img, x + (w - img.width * scale) / 2, y, img.width * scale, img.height * scale)
-  })
-  c.font = '23px Arial'
-  c.fillStyle = '#172f48'
-  c.textAlign = 'center'
-  c.fillText(namaSekolah + ' · Tingkatan ' + (r.tingkatan || '—'), 620, 175)
-  let y = 195
-  c.font = ukuran + 'px Arial'
-  c.textBaseline = 'top'
-  function tulis(lines: string[], x: number, w: number) {
-    lines.forEach((line, i) => {
-      const rtl = /^[\s\d.]*[\u0600-\u06ff]/u.test(line)
-      c.direction = rtl ? 'rtl' : 'ltr'
-      c.textAlign = rtl ? 'right' : 'left'
-      c.fillText(line, rtl ? x + w : x, y + 6 + i * (ukuran + 5))
-    })
-  }
-  for (const row of susunan) {
-    c.fillStyle = '#ddebf7'
-    c.fillRect(65, y, 270, row.tinggi)
-    c.strokeStyle = '#314457'
-    c.strokeRect(65, y, 270, row.tinggi)
-    c.strokeRect(335, y, 840, row.tinggi)
-    c.fillStyle = '#172f48'
-    tulis(row.label, 74, 248)
-    tulis(row.nilai, 344, 815)
-    y += row.tinggi
-  }
-  return { canvas, susunan, ukuran }
+  c.fillRect(0, 0, LEBAR, TINGGI)
+  return c
 }
 
-export function pdfRph(canvas: HTMLCanvasElement): Blob {
+export async function sediakanDokumen(r: Rph) {
+  try { await document.fonts.load(SAIZ + 'px "Noto Naskh Arabic"', 'ميڠݢو') } catch { /* guna fon sistem */ }
+  const ukur = halamanBaru()
+  ukur.font = SAIZ + 'px ' + FON
+  const tinggiBaris = SAIZ + JARAK
+  const susunan = barisDokumen(r).map(baris => {
+    const sel = baris.sel.map(s => ({ ...s, baris: balut(s.teks ?? '', line => ukur.measureText(line).width <= s.lebar - 16) }))
+    return { ...baris, sel, tinggi: Math.max(...sel.map(s => s.baris.length)) * tinggiBaris + 14 }
+  })
+  const gambar = await Promise.all(aset.map(imej))
+  const halaman: HTMLCanvasElement[] = []
+  let c = halamanBaru()
+  let y = 0
+  const mulaHalaman = (pertama: boolean) => {
+    if (pertama) {
+      const kotak = [[65, 45, 185, 82], [306, 50, 622, 100], [1030, 38, 145, 100]]
+      gambar.forEach((img, i) => {
+        const [x, yy, w, h] = kotak[i]
+        const skala = Math.min(w / img.width, h / img.height)
+        c.drawImage(img, x + (w - img.width * skala) / 2, yy, img.width * skala, img.height * skala)
+      })
+      c.font = '22px Arial'
+      c.fillStyle = '#172f48'
+      c.textAlign = 'center'
+      c.direction = 'ltr'
+      c.fillText(namaSekolah + ' · Tingkatan ' + (r.tingkatan || '—'), LEBAR / 2, 172)
+      y = 190
+    } else y = 60
+  }
+  mulaHalaman(true)
+  const tulis = (lines: string[], x: number, w: number, yy: number, tengah?: boolean) => {
+    lines.forEach((line, i) => {
+      const rtl = /[\u0600-\u06ff]/u.test(line) && !/^[\x20-\x7e]+$/.test(line)
+      c.direction = rtl ? 'rtl' : 'ltr'
+      c.textAlign = tengah ? 'center' : rtl ? 'right' : 'left'
+      c.fillText(line, tengah ? x + w / 2 : rtl ? x + w - 8 : x + 8, yy + 8 + i * tinggiBaris)
+    })
+  }
+  let labelKumpulanDilukis = ''
+  for (const baris of susunan) {
+    if (y + baris.tinggi > BAWAH) {
+      halaman.push(c.canvas)
+      c = halamanBaru()
+      mulaHalaman(false)
+      labelKumpulanDilukis = ''
+    }
+    c.font = SAIZ + 'px ' + FON
+    c.textBaseline = 'top'
+    let x = KANAN
+    baris.sel.forEach((sel, i) => {
+      x -= sel.lebar
+      const labelKumpulan = baris.kumpulan && i === 0
+      if (sel.label) { c.fillStyle = '#ede4f7'; c.fillRect(x, y, sel.lebar, baris.tinggi) }
+      c.strokeStyle = '#3b2c4a'
+      c.lineWidth = 1.2
+      if (labelKumpulan) {
+        c.beginPath()
+        c.moveTo(x, y); c.lineTo(x, y + baris.tinggi)
+        c.moveTo(x + sel.lebar, y); c.lineTo(x + sel.lebar, y + baris.tinggi)
+        if (baris.kumpulan!.mula || labelKumpulanDilukis !== baris.kumpulan!.label) { c.moveTo(x, y); c.lineTo(x + sel.lebar, y) }
+        c.stroke()
+      } else c.strokeRect(x, y, sel.lebar, baris.tinggi)
+      c.fillStyle = sel.label ? '#3b1f4f' : '#111'
+      const teks = labelKumpulan && labelKumpulanDilukis === baris.kumpulan!.label ? [] : sel.baris
+      tulis(teks, x, sel.lebar, y, sel.tengah)
+    })
+    if (baris.kumpulan) labelKumpulanDilukis = baris.kumpulan.label
+    else labelKumpulanDilukis = ''
+    y += baris.tinggi
+  }
+  // garis bawah kumpulan terakhir dan ruang tandatangan
+  c.strokeStyle = '#3b2c4a'
+  c.beginPath(); c.moveTo(KIRI, y); c.lineTo(KANAN, y); c.stroke()
+  if (y + 120 > BAWAH) { halaman.push(c.canvas); c = halamanBaru(); mulaHalaman(false) }
+  c.font = '18px Arial'
+  c.fillStyle = '#222'
+  c.direction = 'ltr'
+  c.textAlign = 'left'
+  c.textBaseline = 'top'
+  c.fillText('Tandatangan Guru:', KIRI, y + 30)
+  c.fillText('...........................................', KIRI, y + 80)
+  c.fillText('Tandatangan Pengetua:', 760, y + 30)
+  c.fillText('...........................................', 760, y + 80)
+  halaman.push(c.canvas)
+  return { halaman }
+}
+
+export type Dokumen = Awaited<ReturnType<typeof sediakanDokumen>>
+
+export function pdfRph(halaman: HTMLCanvasElement[]): Blob {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
-  pdf.addImage(canvas, 'PNG', 0, 0, 210, 297)
+  halaman.forEach((canvas, i) => {
+    if (i) pdf.addPage()
+    pdf.addImage(canvas, 'PNG', 0, 0, 210, 297)
+  })
   return pdf.output('blob')
 }
 
-export async function wordRph(r: Rph, doc: Awaited<ReturnType<typeof sediakanDokumen>>): Promise<Blob> {
-  const main = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-  const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships'
-  const saiz = Math.floor(doc.ukuran * 0.94)
-  const paragraph = (lines: string[]) => '<w:p><w:pPr><w:spacing w:after="0" w:before="0" w:line="' + (saiz * 11) + '" w:lineRule="exact"/></w:pPr>' +
-    lines.map(text => '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="' + saiz + '"/><w:szCs w:val="' + saiz + '"/>' +
-      (/^[\s\d.]*[\u0600-\u06ff]/u.test(text) ? '<w:rtl/>' : '') + '</w:rPr><w:t xml:space="preserve">' + xml(text) + '</w:t></w:r>').join('<w:r><w:br/></w:r>') + '</w:p>'
-  const drawing = (id: number, width: number, height: number) =>
-    '<w:r><w:drawing><wp:inline><wp:extent cx="' + width + '" cy="' + height + '"/><wp:docPr id="' + id + '" name="Aset template"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + id + '" name="Aset template"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + width + '" cy="' + height + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
-  const header = '<w:p><w:pPr><w:jc w:val="center"/></w:pPr>' + drawing(1, 1050000, 450000) + drawing(2, 3500000, 790000) + drawing(3, 580000, 580000) + '</w:p>' +
-    paragraph([namaSekolah + ' | Tingkatan ' + r.tingkatan])
-  const rows = doc.susunan.map(row => '<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:shd w:fill="DDEBF7"/></w:tcPr>' +
-    paragraph(row.label) + '</w:tc><w:tc>' + paragraph(row.nilai) + '</w:tc></w:tr>').join('')
-  const borders = ['top','left','bottom','right','insideH','insideV'].map(edge => '<w:' + edge + ' w:val="single"/>').join('')
-  const files: Record<string, Uint8Array> = {
-    '[Content_Types].xml': strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
-    '_rels/.rels': strToU8('<Relationships xmlns="' + pkg + '"><Relationship Id="doc" Type="' + rel + '/officeDocument" Target="word/document.xml"/></Relationships>'),
-    'word/_rels/document.xml.rels': strToU8('<Relationships xmlns="' + pkg + '">' + aset.map((_, i) => '<Relationship Id="img' + (i + 1) + '" Type="' + rel + '/image" Target="media/img' + i + (i === 1 ? '.jpeg' : '.png') + '"/>').join('') + '</Relationships>'),
-    'word/document.xml': strToU8('<w:document xmlns:w="' + main + '" xmlns:r="' + rel + '" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>' +
-      header + '<w:tbl><w:tblPr><w:tblW w:w="10600" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>' + borders + '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2700"/><w:gridCol w:w="7900"/></w:tblGrid>' +
-      rows + '</w:tbl><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="480" w:bottom="480" w:left="650" w:right="650"/></w:sectPr></w:body></w:document>'),
-  }
-  await Promise.all(aset.map(async (url, i) => {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error('Aset template tidak dapat dimuatkan.')
-    files['word/media/img' + i + (i === 1 ? '.jpeg' : '.png')] = new Uint8Array(await response.arrayBuffer())
-  }))
-  const zip = zipSync(files)
-  return new Blob([Uint8Array.from(zip).buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+export function wordRph(r: Rph): Promise<Blob> {
+  return wordDaripadaTemplat(r)
 }
 
-
-export function kodPdfRph(canvas: HTMLCanvasElement): Promise<string> {
+export function kodPdfRph(halaman: HTMLCanvasElement[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1])
     reader.onerror = () => reject(new Error('Fail PDF tidak dapat dibaca.'))
-    reader.readAsDataURL(pdfRph(canvas))
+    reader.readAsDataURL(pdfRph(halaman))
   })
+}
+
+export function namaFail(r: Rph, format: 'pdf' | 'docx'): string {
+  return ['RPH', r.tarikh || 'Draf', 'T' + (r.tingkatan || 'X'), (r.kelas || '').replace(/[^\w-]+/g, '')].filter(Boolean).join('-') + '.' + format
+}
+export function muatTurun(blob: Blob, nama: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nama
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+export async function muatTurunPdf(r: Rph) {
+  const { halaman } = await sediakanDokumen(r)
+  muatTurun(pdfRph(halaman), namaFail(r, 'pdf'))
+}
+export async function muatTurunWord(r: Rph) {
+  muatTurun(await wordRph(r), namaFail(r, 'docx'))
 }

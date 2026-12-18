@@ -1,0 +1,29 @@
+export const medan = {
+  tarikh: 'Tarikh', minggu: 'Minggu persekolahan', tingkatan: 'Tingkatan', kelas: 'Kelas',
+  mula: 'Masa mula', tamat: 'Masa tamat', kehadiran: 'Murid hadir', tempat: 'Tempat PdP',
+  bidang: 'Bidang', tajuk: 'Topik', sk: 'Standard Kandungan', sp: 'Standard Pembelajaran',
+  objektif: 'Objektif pembelajaran', kriteria: 'Kriteria kejayaan', aktiviti: 'Ringkasan aktiviti',
+  peta: 'Peta i-Think', aras: 'Aras pembelajaran', pentaksiran: 'Pentaksiran dan penilaian', kbat: 'KBAT',
+  pak21: 'PAK-21', emk: 'EMK', nilai: 'Nilai / kemahiran insaniah', bbm: 'Bahan bantu mengajar',
+  rujukan: 'Rujukan / sumber', tp: 'Tahap penguasaan', refleksi: 'Refleksi',
+}
+export type Medan = keyof typeof medan
+export type Status = 'Draf' | 'Belum lengkap' | 'Lengkap'
+export type Rph = Record<Medan, string> & { status: Status; id?: string; versi?: string; slotId?: string; drive?: { url: string; versi: string } }
+export const kunci = Object.keys(medan) as Medan[]
+export const wajibLengkap: Medan[] = ['tingkatan', 'kelas', 'mula', 'tamat', 'tempat', 'bidang', 'tajuk', 'sk', 'sp', 'objektif', 'kriteria', 'aktiviti']
+
+export function kosong(): Rph {
+  return { ...Object.fromEntries(kunci.map(key => [key, ''])), status: 'Draf' } as Rph
+}
+/** Lengkapkan rekod lama yang mungkin tiada medan baharu (contoh: peta). */
+export function normal(rekod: Partial<Rph>): Rph {
+  return { ...kosong(), ...rekod } as Rph
+}
+export function salinRph(asal: Rph): Rph {
+  return { ...Object.fromEntries(kunci.map(key => [key, asal[key] ?? ''])), status: 'Draf' } as Rph
+}
+export function bolehLengkap(r: Rph): boolean {
+  return wajibLengkap.every(key => r[key]?.trim())
+}
+export const namaSekolah = 'SMK Palong Timur, Segamat, Johor'

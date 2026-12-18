@@ -1,0 +1,62 @@
+import { ArrowRight, BookOpen, CalendarCheck, CalendarDays, Plus } from 'lucide-react'
+import type { Konteks } from '../Ruang.tsx'
+import gambarUstazah from '../aset-rph/ustazah-azyan.png'
+import { julatMinggu, labelJenis, mingguSemasa, namaCuti, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni } from '../minggu.ts'
+import { slotMinggu } from './JanaRph.tsx'
+
+export function Utama({ k }: { k: Konteks }) {
+  const semasa = mingguSemasa()
+  const slot = slotMinggu(k, semasa)
+  const belum = slot.filter(s => !s.rekod && !s.cuti)
+  const sp = spMinggu(semasa)
+  const hariIni = tarikhHariIni()
+  const akanDatang = senaraiPeristiwa().filter(p => tambahHari(p.rujukan, 6) >= hariIni).slice(0, 4)
+
+  return <div className="grid-utama">
+    <section className="kad-hero">
+      <span className="cip-terang"><Plus size={13} />TINDAKAN UTAMA</span>
+      <h2>Jana RPH Baru</h2>
+      <p>Sesi minggu ini disenaraikan ikut jadual anda. Tekan Jana, dan RPH diisi daripada template serta RPT 2027.</p>
+      <button className="btn-putih" onClick={() => { k.setMinggu(semasa); k.buka('jana') }}>Mula jana <ArrowRight size={16} /></button>
+      <hr />
+      <p className="kecil-terang">MENUNGGU DIJANA · {belum.length}</p>
+      {!slot.length && <p className="kecil-terang">Tiada slot jadual. <button className="pautan-terang" onClick={() => k.buka('jadual')}>Tetapkan jadual mengajar →</button></p>}
+      <ul className="senarai-hero">{belum.slice(0, 5).map(s => <li key={s.slot.id + s.tarikh}>
+        <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
+        <span><strong>Pendidikan Islam</strong><small>{s.slot.tingkatan} {s.slot.kelas}</small></span>
+      </li>)}</ul>
+      <img className="hero-gambar" src={gambarUstazah} alt="" />
+    </section>
+
+    <div className="lajur">
+      <section className="kad">
+        <p className="kad-label"><BookOpen size={15} />KURIKULUM MINGGU INI</p>
+        <h3>Minggu {semasa.minggu} · {julatMinggu(semasa)}</h3>
+        {sp.length ? <ul className="senarai-sp">{sp.map(item => <li key={item.kod}><b>{item.kod}</b><span dir="rtl">{item.tajuk}</span></li>)}</ul>
+          : <p className="redup">{semasa.nota?.split('\n')[0] ?? labelJenis(semasa)}</p>}
+        {semasa.cutiSebahagian && <p className="amaran-kecil">{namaCuti(semasa)}</p>}
+      </section>
+      <section className="kad">
+        <p className="kad-label"><CalendarDays size={15} />TAKWIM</p>
+        <ul className="garis-masa">{akanDatang.map((p, i) => <li key={i}><span className={'titik ' + p.jenis} />
+          <div><strong>{p.tajuk}</strong><small>{p.tarikh}</small></div></li>)}</ul>
+        <button className="pautan" onClick={() => k.buka('takwim')}>Lihat takwim penuh →</button>
+      </section>
+      <section className="kad">
+        <p className="kad-label"><CalendarCheck size={15} />MINGGU SAYA</p>
+        <h3 className="besar">{slot.length ? `${slot.length - belum.length} / ${slot.length} RPH` : '—'}</h3>
+        <p className="redup">{semasa.jenis === 'cuti' ? 'Minggu cuti. Selamat bercuti, ustazah.' : 'RPH telah dijana untuk minggu ini.'}</p>
+      </section>
+    </div>
+
+    <section className="kad lebar-penuh">
+      <div className="kepala-kad"><p className="kad-label"><CalendarDays size={15} />JADUAL MENGAJAR MINGGU INI</p><button className="pautan" onClick={() => k.buka('jadual')}>Lihat penuh</button></div>
+      {!slot.length && <p className="redup">Belum ada slot. Tambah kelas dan waktu dalam Jadual Mengajar.</p>}
+      <div className="senarai-slot-ringkas">{slot.map(s => <div key={s.slot.id + s.tarikh} className="slot-ringkas">
+        <small>{s.hariPendek.toUpperCase()} · {s.slot.mula}</small>
+        <strong>Pendidikan Islam</strong><span>{s.slot.tingkatan} {s.slot.kelas}</span>
+        <span className={'cip ' + (s.cuti ? 'cuti' : s.rekod ? 'siap' : 'belum')}>{s.cuti ? 'Cuti' : s.rekod ? 'Dijana' : 'Belum dijana'}</span>
+      </div>)}</div>
+    </section>
+  </div>
+}

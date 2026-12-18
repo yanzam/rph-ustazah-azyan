@@ -51,7 +51,9 @@ function urusOperasiRph_(body, store) {
       if (jenis === 'kelas' && !/^[1-9]\d?$/.test(tingkatan)) return { error: 'Masukkan nombor tingkatan yang sah.' };
       if (data[jenis].some(other => other.id !== body.id && other.nama.toLowerCase() === nama.toLowerCase() &&
           (jenis === 'tempat' || other.tingkatan === tingkatan))) return { error: 'Nama ini sudah digunakan.' };
-      seterusnya = jenis === 'kelas' ? { nama, tingkatan } : { nama };
+      const murid = Number(item.murid);
+      if (jenis === 'kelas' && item.murid !== undefined && item.murid !== '' && (!Number.isInteger(murid) || murid < 0 || murid > 99)) return { error: 'Bilangan murid mesti antara 0 hingga 99.' };
+      seterusnya = jenis === 'kelas' ? (Number.isInteger(murid) && murid > 0 ? { nama, tingkatan, murid } : { nama, tingkatan }) : { nama };
     }
   }
   const sekarang = new Date().toISOString();

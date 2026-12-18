@@ -18,12 +18,13 @@ function urusRekod_(body, store) {
     SpreadsheetApp.flush();
     return { ok: true };
   }
-  const medan = ['tarikh','minggu','tingkatan','kelas','mula','tamat','kehadiran','tempat','bidang','tajuk','sk','sp','objektif','kriteria','aktiviti','aras','pentaksiran','kbat','pak21','emk','nilai','bbm','rujukan','tp','refleksi'];
+  const medan = ['tarikh','minggu','tingkatan','kelas','mula','tamat','kehadiran','tempat','bidang','tajuk','sk','sp','objektif','kriteria','aktiviti','aras','pentaksiran','kbat','pak21','emk','nilai','bbm','rujukan','tp','refleksi','peta'];
   const input = body.rekod;
   if (!input || !['Draf','Belum lengkap','Lengkap'].includes(input.status)) return { error: 'Status RPH tidak sah.' };
   const rekod = { status: input.status };
   if (typeof input.slotId === 'string' && /^[0-9a-f-]{36}$/i.test(input.slotId)) rekod.slotId = input.slotId;
   for (const key of medan) {
+    if (key === 'peta' && input[key] === undefined) { rekod[key] = ''; continue; }
     if (typeof input[key] !== 'string' || input[key].length > 1500) return { error: 'Medan RPH tidak sah atau terlalu panjang.' };
     rekod[key] = input[key].trim();
   }

@@ -2,9 +2,23 @@
 
 Aplikasi pengurusan Rancangan Pengajaran Harian Pendidikan Islam dalam pembangunan.
 
+## Antara muka baharu (2027)
+
+Aplikasi kini mempunyai menu sisi (laptop) dan bar bawah (telefon): Utama, Jana RPH, Arkib RPH, Jadual Mengajar, Takwim 2027 dan Tetapan.
+
+- **Jana RPH** menyenaraikan slot jadual bagi setiap minggu persekolahan 2027 (Kumpulan B). Tekan Jana bagi satu slot, satu hari atau seminggu. RPH diisi tanpa AI: tarikh, hari, masa, kelas, bilangan murid serta SK/SP/objektif/kriteria daripada `src/rpt2027.ts`.
+- **SK dan SP Tingkatan 1** mengikut "RPT PI Tingkatan 1 KP2027 (Kump B)". Data dijana sekali daripada fail DOCX itu (34 SP, 48 baris minggu). Tingkatan 3 dan 4 kekal menggunakan SK/SP daripada template.
+- **Word** mengisi terus template asal (`src/templat/rph-t1.docx`, `rph-t3.docx`, `rph-t4.docx`) mengikut tingkatan. Tingkatan 2 dan 5 menggunakan template Tingkatan 1. Pilihan dropdown dalam borang (Peta i-Think, Aras, KBAT, PAK-21, EMK, BBM, Nilai, Aktiviti, Refleksi) diambil daripada kawalan dropdown template (`src/pilihanTemplat.ts`).
+- **PDF** kekal menggunakan cara lama (kanvas → imej → jsPDF), kini dengan susun atur jadual Jawi seperti template dan sokongan berbilang halaman.
+- **Arkib** menyimpan rekod dalam Google Sheets seperti dahulu. PDF dan Word boleh dimuat turun semula pada bila-bila masa, dan PDF boleh disimpan ke Google Drive.
+
+### Kemas kini Apps Script
+
+Salin versi terkini `backend/Rekod.gs` (medan baharu `peta` untuk Peta i-Think) dan `backend/Operasi.gs` (bilangan murid bagi setiap kelas), kemudian terbitkan versi baharu. Aplikasi masih berfungsi dengan backend lama, tetapi kedua-dua medan itu tidak akan disimpan.
+
 ## Jalankan secara setempat
 
-Gunakan Node.js 24 bersama npm. Jalankan `npm ci` selepas fail kunci tersedia, kemudian `npm run dev`. Jalankan `npm run build` untuk menyemak TypeScript dan membina folder `dist`.
+Gunakan Node.js 24 bersama npm. Jalankan `npm ci` selepas fail kunci tersedia, kemudian `npm run dev`. Tanpa `VITE_API_URL`, mod pembangunan menggunakan backend olok-olok dalam `localStorage` (PIN `123456`). Backend olok-olok ini tidak dimasukkan dalam binaan produksi. Jalankan `npm run build` untuk menyemak TypeScript dan membina folder `dist`.
 
 ## Sambungkan backend pengesahan
 
