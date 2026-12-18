@@ -25,8 +25,12 @@ export function formatTarikh(iso: string, penuh = false): string {
   return h + ' ' + (penuh ? bulanPenuh : bulanPendek)[b - 1] + ' ' + t
 }
 export function julatMinggu(m: MingguSekolah): string {
-  const [, b1, h1] = m.mula.split('-').map(Number)
-  const [t2, b2, h2] = m.tamat.split('-').map(Number)
+  return julatTarikh(m.mula, m.tamat)
+}
+export function julatTarikh(mula: string, tamat: string): string {
+  if (mula === tamat) return formatTarikh(mula, true)
+  const [, b1, h1] = mula.split('-').map(Number)
+  const [t2, b2, h2] = tamat.split('-').map(Number)
   return b1 === b2 ? `${h1}–${h2} ${bulanPenuh[b2 - 1]} ${t2}` : `${h1} ${bulanPendek[b1 - 1]} – ${h2} ${bulanPendek[b2 - 1]} ${t2}`
 }
 /** Minggu yang mengandungi tarikh (Sabtu/Ahad dikira bersama minggu sebelumnya). */
@@ -53,8 +57,8 @@ export function namaCuti(m: MingguSekolah): string {
 export function spMinggu(m: MingguSekolah | undefined): SpRpt[] {
   return (m?.sp ?? []).map(kod => spRpt[kod]).filter(Boolean)
 }
-export function labelJenis(m: MingguSekolah): string {
-  return m.jenis === 'cuti' ? 'Cuti' : m.jenis === 'orientasi' ? 'Orientasi' : m.jenis === 'ujian' ? 'Peperiksaan' : m.jenis === 'pengukuhan' ? 'Pengukuhan' : 'PdP'
+export function labelJenis(m: MingguSekolah, jenis = m.jenis): string {
+  return jenis === 'cuti' ? 'Cuti' : jenis === 'orientasi' ? 'Orientasi' : jenis === 'ujian' ? 'Peperiksaan' : jenis === 'pengukuhan' ? 'Pengukuhan' : 'PdP'
 }
 /** Bahagikan SP minggu kepada slot kelas secara berturutan. */
 export function agihSp<T>(slot: T[], sp: SpRpt[]): Map<T, SpRpt[]> {
@@ -69,21 +73,49 @@ export function agihSp<T>(slot: T[], sp: SpRpt[]): Map<T, SpRpt[]> {
   return hasil
 }
 
+export const KOD_PEPERIKSAAN = ['UPSA', 'UASA'] as const
+export type TarikhPeperiksaan = { kod: string; nama: string; mula: string; tamat: string; id?: string; lalai: boolean }
+/** Tarikh cadangan RPT bagi UPSA dan UASA (digunakan jika pengguna belum menetapkan tarikh sendiri). */
+const peperiksaanLalai: TarikhPeperiksaan[] = KOD_PEPERIKSAAN.flatMap(kod => {
+  const w = senaraiMinggu.find(m => m.jenis === 'ujian' && m.nota?.includes('(' + kod + ')'))
+  return w ? [{ kod, nama: (w.nota ?? kod).split('\n')[0], mula: w.mula, tamat: w.tamat, lalai: true }] : []
+})
+/** Tarikh UPSA dan UASA: tarikh yang disimpan pengguna, jika tiada tarikh cadangan RPT. */
+export function tarikhPeperiksaan(simpanan: { id: string; kod: string; mula: string; tamat: string }[] = []): TarikhPeperiksaan[] {
+  return peperiksaanLalai.map(l => {
+    const s = simpanan.find(x => x.kod === l.kod)
+    return s ? { ...l, id: s.id, mula: s.mula, tamat: s.tamat, lalai: false } : l
+  })
+}
+export function peperiksaanPada(tarikh: string, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan | undefined {
+  return senarai.find(p => p.mula <= tarikh && tarikh <= p.tamat)
+}
+export function peperiksaanMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan[] {
+  return senarai.filter(p => p.mula <= tambahHari(m.tamat, 2) && m.mula <= p.tamat)
+}
+/** Jenis minggu selepas mengambil kira tarikh peperiksaan sebenar: minggu ujian RPT tanpa peperiksaan menjadi PdP. */
+export function jenisMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): MingguRpt['jenis'] {
+  if (m.jenis === 'cuti') return 'cuti'
+  if (peperiksaanMinggu(m, senarai).length) return 'ujian'
+  return m.jenis === 'ujian' ? 'pdp' : m.jenis
+}
+
 export type Peristiwa = { tajuk: string; tarikh: string; jenis: 'cuti' | 'ujian' | 'umum'; rujukan: string }
-/** Senarai cuti dan peperiksaan daripada RPT 2027, mengikut turutan. */
-export function senaraiPeristiwa(): Peristiwa[] {
+/** Senarai cuti (RPT 2027) dan peperiksaan (tarikh ditetapkan atau cadangan RPT), mengikut tarikh. */
+export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperiksaan()): Peristiwa[] {
   const hasil: Peristiwa[] = []
   mingguRpt.forEach((m, i) => {
     const rujukan = m.mula ?? mingguRpt.slice(i + 1).find(n => n.mula)?.mula ?? '2027-12-31'
     if (m.cuti && m.nota) {
       const [tajuk, tarikh = ''] = m.nota.split('·').map(s => s.trim())
       hasil.push({ tajuk, tarikh, jenis: 'cuti', rujukan })
-    } else if (m.jenis === 'cuti' || m.jenis === 'ujian') {
-      hasil.push({ tajuk: (m.nota ?? '').split('\n')[0], tarikh: julatMinggu(m as MingguSekolah), jenis: m.jenis, rujukan })
+    } else if (m.jenis === 'cuti') {
+      hasil.push({ tajuk: (m.nota ?? '').split('\n')[0], tarikh: julatMinggu(m as MingguSekolah), jenis: 'cuti', rujukan })
     }
     if (m.cutiSebahagian) {
       hasil.push({ tajuk: namaCuti(m as MingguSekolah), tarikh: m.cutiSebahagian.replace(/^CUTI: /, '').split('):')[0] + ')', jenis: 'umum', rujukan })
     }
   })
-  return hasil
+  for (const p of peperiksaan) hasil.push({ tajuk: p.nama, tarikh: julatTarikh(p.mula, p.tamat), jenis: 'ujian', rujukan: p.mula })
+  return hasil.map((p, i) => [p, i] as const).sort((a, b) => a[0].rujukan.localeCompare(b[0].rujukan) || a[1] - b[1]).map(([p]) => p)
 }

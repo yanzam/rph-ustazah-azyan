@@ -16,7 +16,7 @@ export function SenaraiBaris({ nilai, ubah, label }: { nilai: string; ubah: (v: 
   const tanda = (i: number, ya: boolean) => setDipilih(lama => { const s = new Set(lama); if (ya) s.add(i); else s.delete(i); return s })
   const semua = baris.length > 0 && dipilih.size === baris.length
 
-  return <div className="senarai-baris">
+  return <div className="senarai-item">
     {baris.length > 0 && <div className="alat-baris">
       <label><input type="checkbox" checked={semua} onChange={e => setDipilih(e.target.checked ? new Set(baris.map((_, i) => i)) : new Set())} />Pilih semua</label>
       <button type="button" className="btn-padam" disabled={!dipilih.size} onClick={() => tetap(baris.filter((_, i) => !dipilih.has(i)))}>

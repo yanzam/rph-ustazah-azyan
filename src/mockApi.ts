@@ -1,7 +1,7 @@
 // Backend olok-olok untuk pembangunan setempat sahaja (npm run dev tanpa VITE_API_URL). PIN: 123456
 import type { Balasan } from './api.ts'
 
-type Stor = { rekod: Record<string, unknown>[]; operasi: { kelas: Record<string, unknown>[]; tempat: Record<string, unknown>[]; jadual: Record<string, unknown>[] }; autoPdf: boolean; drive: string }
+type Stor = { rekod: Record<string, unknown>[]; operasi: { kelas: Record<string, unknown>[]; tempat: Record<string, unknown>[]; jadual: Record<string, unknown>[]; peperiksaan?: Record<string, unknown>[] }; autoPdf: boolean; drive: string }
 const KUNCI = 'rph-mock'
 function baca(): Stor {
   const asal = localStorage.getItem(KUNCI)
@@ -40,7 +40,7 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
       const jenis = p.jenis as keyof Stor['operasi']
       const item: Record<string, unknown> = { ...(p.item as Record<string, unknown>), id: (p.id as string) || crypto.randomUUID() }
       if (jenis === 'jadual') item.mataPelajaran = 'Pendidikan Islam'
-      const senarai = s.operasi[jenis]
+      const senarai = (s.operasi[jenis] ??= [])
       const i = senarai.findIndex(x => x.id === item.id)
       if (i >= 0) senarai[i] = item; else senarai.push(item)
       tulis(s)
@@ -48,7 +48,7 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
     }
     case 'operasi.padam': {
       const jenis = p.jenis as keyof Stor['operasi']
-      s.operasi[jenis] = s.operasi[jenis].filter(x => x.id !== p.id)
+      s.operasi[jenis] = (s.operasi[jenis] ?? []).filter(x => x.id !== p.id)
       tulis(s)
       return {}
     }

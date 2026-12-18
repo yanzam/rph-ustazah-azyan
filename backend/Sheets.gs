@@ -13,6 +13,7 @@ const HELAIAN_RPH = {
   Tetapan_Notifikasi: ['id', 'data', 'dikemasKini'],
   Langganan_Notifikasi: ['id', 'data', 'dikemasKini'],
   Sejarah_Perubahan_Jadual: ['id', 'data', 'dikemasKini'],
+  Tarikh_Peperiksaan: ['id', 'data', 'dikemasKini'],
 };
 
 function sediakanPangkalanData() {

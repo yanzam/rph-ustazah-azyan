@@ -1,13 +1,15 @@
 import { labelKelas } from '../rph.ts'
 import { useState, type FormEvent } from 'react'
-import { Pencil, Plus, Trash2, X } from 'lucide-react'
+import { CalendarClock, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import { hariMelayu, type Kelas, type Operasi } from '../operasi.ts'
 import { tempoh } from '../jadual.ts'
+import { julatTarikh, mingguBagiTarikh, tarikhPeperiksaan } from '../minggu.ts'
 
 type Jenis = keyof Operasi
-type Borang = { jenis: Jenis; id?: string; nama: string; tingkatan: string; murid: string; hari: number; kelasId: string; mula: string; tamat: string }
-const awal = (jenis: Jenis, lain: Partial<Borang> = {}): Borang => ({ jenis, nama: '', tingkatan: '1', murid: '', hari: 1, kelasId: '', mula: '', tamat: '', ...lain })
+type Borang = { jenis: Jenis; id?: string; nama: string; tingkatan: string; murid: string; hari: number; kelasId: string; mula: string; tamat: string; kod: string }
+const awal = (jenis: Jenis, lain: Partial<Borang> = {}): Borang => ({ jenis, nama: '', tingkatan: '1', murid: '', hari: 1, kelasId: '', mula: '', tamat: '', kod: '', ...lain })
+const tajukBorang: Record<Jenis, string> = { jadual: 'waktu', kelas: 'kelas', tempat: 'tempat', peperiksaan: 'tarikh peperiksaan' }
 
 export function JadualMengajar({ k }: { k: Konteks }) {
   const { kelas, tempat, jadual } = k.operasi
@@ -17,6 +19,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
   const hari = [1, 2, 3, 4, 5, ...[0, 6].filter(h => jadual.some(s => s.hari === h))]
   const masa = [...new Set(jadual.flatMap(s => [s.mula]))].sort()
   const kelasBagi = (id: string) => kelas.find(c => c.id === id)
+  const peperiksaan = tarikhPeperiksaan(k.operasi.peperiksaan)
 
   async function jalankan(tugas: () => Promise<unknown>, mesej: string) {
     setSibuk(true); setRalat('')
@@ -27,11 +30,16 @@ export function JadualMengajar({ k }: { k: Konteks }) {
   function simpan(e: FormEvent) {
     e.preventDefault()
     if (!borang) return
-    const { jenis, id, nama, tingkatan, murid, hari: h, kelasId, mula, tamat } = borang
-    const item = jenis === 'jadual' ? { hari: h, kelasId, mula, tamat } : jenis === 'kelas' ? { nama, tingkatan, ...(murid ? { murid: Number(murid) } : {}) } : { nama }
+    const { jenis, id, nama, tingkatan, murid, hari: h, kelasId, mula, tamat, kod } = borang
+    if (jenis === 'peperiksaan' && tamat < mula) { setRalat('Tarikh tamat mesti pada atau selepas tarikh mula.'); return }
+    const item = jenis === 'peperiksaan' ? { kod, mula, tamat } : jenis === 'jadual' ? { hari: h, kelasId, mula, tamat } : jenis === 'kelas' ? { nama, tingkatan, ...(murid ? { murid: Number(murid) } : {}) } : { nama }
     void jalankan(() => k.akses('operasi.simpan', { jenis, id, item }), 'Disimpan.')
   }
   function padam(jenis: Jenis, id: string) {
+    if (jenis === 'peperiksaan') {
+      if (window.confirm('Kembali kepada tarikh cadangan RPT?')) void jalankan(() => k.akses('operasi.padam', { jenis, id }), 'Tarikh cadangan RPT digunakan semula.')
+      return
+    }
     if (window.confirm('Padam item ini?')) void jalankan(() => k.akses('operasi.padam', { jenis, id }), 'Dipadam.')
   }
   const ubah = (lain: Partial<Borang>) => setBorang(b => b && { ...b, ...lain })
@@ -56,6 +64,17 @@ export function JadualMengajar({ k }: { k: Konteks }) {
     <p className="redup kecil">Tekan slot dalam jadual untuk mengubah atau memadamnya.{masa.length ? '' : ' Belum ada waktu.'}</p>
 
     <section className="kad">
+      <div className="kepala-kad"><h3 className="tajuk-ikon"><CalendarClock size={18} />Tarikh peperiksaan</h3></div>
+      <p className="redup kecil">Tetapkan tarikh sebenar UPSA dan UASA mengikut takwim sekolah. RPH pada tarikh ini diisi dengan aktiviti peperiksaan, dan Takwim serta Utama mengikut tarikh ini.</p>
+      <ul className="senarai-baris">{peperiksaan.map(p => <li key={p.kod}>
+        <strong>{p.kod}</strong>
+        <span><span dir="auto">{p.nama}</span><br /><span className="redup">{julatTarikh(p.mula, p.tamat)}{mingguBagiTarikh(p.mula) ? ' · Minggu ' + mingguBagiTarikh(p.mula)!.minggu : ''}</span></span>
+        {p.lalai && <span className="cip neutral">Cadangan RPT</span>}
+        <button className="btn-garis kecil" onClick={() => setBorang(awal('peperiksaan', { id: p.id, kod: p.kod, nama: p.nama, mula: p.mula, tamat: p.tamat }))}>Ubah tarikh</button>
+      </li>)}</ul>
+    </section>
+
+    <section className="kad">
       <div className="kepala-kad"><h3>Kelas saya</h3><button className="btn-garis" onClick={() => setBorang(awal('kelas'))}>+ Kelas baharu</button></div>
       <p className="redup kecil">Nama kelas dan bilangan murid dicetak pada ruang kehadiran RPH.</p>
       {!kelas.length && <p className="redup">Belum ada kelas.</p>}
@@ -73,10 +92,14 @@ export function JadualMengajar({ k }: { k: Konteks }) {
 
     {borang && <div className="lapisan" role="dialog" aria-modal="true">
       <form className="panel-kecil" onSubmit={simpan}>
-        <header className="kepala-borang"><h2>{borang.id ? 'Ubah' : 'Tambah'} {borang.jenis === 'jadual' ? 'waktu' : borang.jenis}</h2>
+        <header className="kepala-borang"><h2>{borang.jenis === 'peperiksaan' ? 'Tarikh ' + borang.kod : (borang.id ? 'Ubah ' : 'Tambah ') + tajukBorang[borang.jenis]}</h2>
           <button type="button" className="btn-ikon" aria-label="Tutup" onClick={() => setBorang(undefined)}><X /></button></header>
         <div className="grid-medan">
-          {borang.jenis === 'jadual' ? <>
+          {borang.jenis === 'peperiksaan' ? <>
+            <p className="redup nama-peperiksaan" dir="auto">{borang.nama}</p>
+            <label className="medan"><span>Tarikh mula</span><input type="date" required min="2027-01-01" max="2027-12-31" value={borang.mula} onChange={e => ubah({ mula: e.target.value, tamat: borang.tamat && borang.tamat >= e.target.value ? borang.tamat : e.target.value })} /></label>
+            <label className="medan"><span>Tarikh tamat</span><input type="date" required min={borang.mula || '2027-01-01'} max="2027-12-31" value={borang.tamat} onChange={e => ubah({ tamat: e.target.value })} /></label>
+          </> : borang.jenis === 'jadual' ? <>
             <label className="medan"><span>Hari</span><select value={borang.hari} onChange={e => ubah({ hari: Number(e.target.value) })}>{hariMelayu.map((h, i) => <option key={h} value={i}>{h}</option>)}</select></label>
             <label className="medan"><span>Kelas</span><select required value={borang.kelasId} onChange={e => ubah({ kelasId: e.target.value })}><option value="">Pilih kelas</option>{kelas.map(c => <option key={c.id} value={c.id}>{labelKelas(c.tingkatan, c.nama)}</option>)}</select></label>
             <label className="medan"><span>Masa mula</span><input type="time" required value={borang.mula} onChange={e => ubah({ mula: e.target.value })} /></label>
@@ -91,7 +114,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         </div>
         {ralat && <p role="alert">{ralat}</p>}
         <footer className="kaki-borang">
-          {borang.id && <button type="button" className="btn-garis bahaya" disabled={sibuk} onClick={() => padam(borang.jenis, borang.id!)}><Trash2 size={15} />Padam</button>}
+          {borang.id && <button type="button" className="btn-garis bahaya" disabled={sibuk} onClick={() => padam(borang.jenis, borang.id!)}><Trash2 size={15} />{borang.jenis === 'peperiksaan' ? 'Guna tarikh RPT' : 'Padam'}</button>}
           <button className="btn-utama" disabled={sibuk}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
         </footer>
       </form>

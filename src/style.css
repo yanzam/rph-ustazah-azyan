@@ -312,13 +312,13 @@ legend { font-weight: 750; font-size: .85rem; color: var(--plum-gelap); padding:
 }
 
 /* Senarai baris kandungan pengajaran: pilih dan padam */
-.senarai-baris { display: grid; gap: .35rem; }
-.senarai-baris ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
-.senarai-baris li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .4rem; padding: .2rem .3rem; border-radius: .55rem; border: 1px solid transparent; }
-.senarai-baris li.dipilih { background: #fdeef6; border-color: #f0c9de; }
-.senarai-baris li .no { font-size: .75rem; color: var(--redup, #7a6a82); min-width: 1.1rem; text-align: center; }
-.senarai-baris li input[type=checkbox], .alat-baris input[type=checkbox] { width: 1.05rem; height: 1.05rem; padding: 0; margin: 0; accent-color: var(--plum); }
-.senarai-baris li input[dir] { width: 100%; border: 1px solid var(--sempadan-2); border-radius: .55rem; padding: .45rem .6rem; background: #fff; min-width: 0; font-size: 1rem; }
+.senarai-item { display: grid; gap: .35rem; }
+.senarai-item ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.senarai-item li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: .4rem; padding: .2rem .3rem; border-radius: .55rem; border: 1px solid transparent; }
+.senarai-item li.dipilih { background: #fdeef6; border-color: #f0c9de; }
+.senarai-item li .no { font-size: .75rem; color: var(--redup, #7a6a82); min-width: 1.1rem; text-align: center; }
+.senarai-item li input[type=checkbox], .alat-baris input[type=checkbox] { width: 1.05rem; height: 1.05rem; padding: 0; margin: 0; accent-color: var(--plum); }
+.senarai-item li input[dir] { width: 100%; border: 1px solid var(--sempadan-2); border-radius: .55rem; padding: .45rem .6rem; background: #fff; min-width: 0; font-size: 1rem; }
 .alat-baris { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; color: var(--plum-gelap); }
 .alat-baris label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
 .btn-padam { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid #e7b3c6; background: #fff5f8; color: #9b1c48; border-radius: .55rem; padding: .3rem .65rem; font-size: .8rem; font-weight: 650; cursor: pointer; }
@@ -338,3 +338,7 @@ legend { font-weight: 750; font-size: .85rem; color: var(--plum-gelap); padding:
 .cip-tambah { display: grid; grid-template-columns: 1fr; gap: .3rem; }
 .cip-tambah select, .cip-tambah input { width: 100%; border: 1px solid var(--sempadan-2); border-radius: .6rem; padding: .45rem .55rem; background: #fff; min-width: 0; font-size: .85rem; }
 .cip-tambah select { border-style: dashed; background: #fdfafc; color: var(--plum-gelap); }
+
+/* Tarikh peperiksaan (Jadual Mengajar) */
+.tajuk-ikon { display: inline-flex; align-items: center; gap: .45rem; }
+.grid-medan .nama-peperiksaan { grid-column: 1 / -1; margin: 0; }

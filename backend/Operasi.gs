@@ -1,5 +1,6 @@
 ﻿const TEMPAT_ASAL_RPH = ['Kelas', 'Surau', 'Makmal Komputer', 'Bilik Pendidikan Islam', 'Dewan', 'Pusat Sumber', 'Padang', 'Lain-lain'];
-const HELAIAN_OPERASI_RPH = { kelas: 'Senarai_Kelas', tempat: 'Senarai_Tempat', jadual: 'Jadual_Waktu' };
+const HELAIAN_OPERASI_RPH = { kelas: 'Senarai_Kelas', tempat: 'Senarai_Tempat', jadual: 'Jadual_Waktu', peperiksaan: 'Tarikh_Peperiksaan' };
+const PEPERIKSAAN_RPH = ['UPSA', 'UASA'];
 
 function urusOperasiRph_(body, store) {
   const id = store.getProperty('SPREADSHEET_ID');
@@ -8,7 +9,11 @@ function urusOperasiRph_(body, store) {
   const sheets = {};
   const data = {};
   for (const [key, name] of Object.entries(HELAIAN_OPERASI_RPH)) {
-    const sheet = book.getSheetByName(name);
+    let sheet = book.getSheetByName(name);
+    if (!sheet && key === 'peperiksaan') {
+      sheet = book.insertSheet(name);
+      sheet.getRange(1, 1, 1, 3).setValues([['id', 'data', 'dikemasKini']]);
+    }
     if (!sheet) return { error: 'Jalankan sediakanPangkalanData dahulu.' };
     sheets[key] = sheet;
     const count = sheet.getLastRow() - 1;
@@ -44,6 +49,13 @@ function urusOperasiRph_(body, store) {
         slot.mula < item.tamat && item.mula < slot.tamat);
       if (overlap) return { error: 'Waktu bertindih dengan slot ' + overlap.mula + '–' + overlap.tamat + '.' };
       seterusnya = { hari: item.hari, kelasId: item.kelasId, mula: item.mula, tamat: item.tamat, mataPelajaran: 'Pendidikan Islam' };
+    } else if (jenis === 'peperiksaan') {
+      if (!PEPERIKSAAN_RPH.includes(item.kod)) return { error: 'Jenis peperiksaan tidak sah.' };
+      const sah = t => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && new Date(t + 'T00:00:00Z').toISOString().slice(0, 10) === t;
+      if (!sah(item.mula) || !sah(item.tamat)) return { error: 'Masukkan tarikh peperiksaan yang sah.' };
+      if (item.mula > item.tamat) return { error: 'Tarikh tamat mesti pada atau selepas tarikh mula.' };
+      if (data.peperiksaan.some(other => other.id !== body.id && other.kod === item.kod)) return { error: 'Tarikh ' + item.kod + ' sudah ditetapkan.' };
+      seterusnya = { kod: item.kod, mula: item.mula, tamat: item.tamat };
     } else {
       const nama = typeof item.nama === 'string' ? item.nama.trim() : '';
       if (!nama || nama.length > 100) return { error: 'Masukkan nama antara 1 hingga 100 aksara.' };

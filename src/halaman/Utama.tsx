@@ -2,7 +2,7 @@ import { labelKelas } from '../rph.ts'
 import { ArrowRight, BookOpen, CalendarCheck, CalendarDays, Plus } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import gambarUstazah from '../aset-rph/ustazah-azyan.png'
-import { julatMinggu, labelJenis, mingguSemasa, namaCuti, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni } from '../minggu.ts'
+import { jenisMinggu, julatMinggu, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni, tarikhPeperiksaan } from '../minggu.ts'
 import { slotMinggu } from './JanaRph.tsx'
 
 export function Utama({ k }: { k: Konteks }) {
@@ -10,8 +10,10 @@ export function Utama({ k }: { k: Konteks }) {
   const slot = slotMinggu(k, semasa)
   const belum = slot.filter(s => !s.rekod && !s.cuti)
   const sp = spMinggu(semasa)
+  const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
+  const ujian = peperiksaanMinggu(semasa, pep)
   const hariIni = tarikhHariIni()
-  const akanDatang = senaraiPeristiwa().filter(p => tambahHari(p.rujukan, 6) >= hariIni).slice(0, 4)
+  const akanDatang = senaraiPeristiwa(pep).filter(p => tambahHari(p.rujukan, 6) >= hariIni).slice(0, 4)
 
   return <div className="grid-utama">
     <section className="kad-hero">
@@ -34,7 +36,7 @@ export function Utama({ k }: { k: Konteks }) {
         <p className="kad-label"><BookOpen size={15} />KURIKULUM MINGGU INI</p>
         <h3>Minggu {semasa.minggu} · {julatMinggu(semasa)}</h3>
         {sp.length ? <ul className="senarai-sp">{sp.map(item => <li key={item.kod}><b>{item.kod}</b><span dir="rtl">{item.tajuk}</span></li>)}</ul>
-          : <p className="redup">{semasa.nota?.split('\n')[0] ?? labelJenis(semasa)}</p>}
+          : <p className="redup">{ujian.length ? ujian.map(p => p.nama).join(' · ') : (semasa.jenis === 'orientasi' || semasa.jenis === 'pengukuhan' || semasa.jenis === 'cuti') ? semasa.nota?.split('\n')[0] : labelJenis(semasa, jenisMinggu(semasa, pep))}</p>}
         {semasa.cutiSebahagian && <p className="amaran-kecil">{namaCuti(semasa)}</p>}
       </section>
       <section className="kad">

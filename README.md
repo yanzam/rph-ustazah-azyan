@@ -96,6 +96,17 @@ Salin `backend/Operasi.gs` serta versi terkini `backend/Code.gs`, `backend/Sheet
 
 Dalam borang RPH, pilih tarikh dan slot untuk mengisi kelas, tingkatan serta masa. Pilihan Isi secara manual boleh digunakan untuk pengajaran di luar jadual. Salinan RPH menyimpan kandungan asal dan boleh memilih slot semasa. Rekod terdahulu menyimpan salinan butiran waktu ketika disediakan.
 
+## Tarikh peperiksaan UPSA dan UASA
+
+Halaman **Jadual Mengajar** mempunyai bahagian **Tarikh peperiksaan**. Tekan **Ubah tarikh** untuk menetapkan tarikh mula dan tamat sebenar UPSA atau UASA mengikut takwim sekolah. **Guna tarikh RPT** memadam tetapan itu dan kembali kepada minggu cadangan RPT (UPSA minggu 17, UASA minggu 38).
+
+Tarikh ini disimpan dalam helaian `Tarikh_Peperiksaan`; helaian itu dicipta sendiri pada kali pertama. Kesannya:
+
+- **Jana RPH**: slot pada tarikh peperiksaan diberi tajuk peperiksaan dan aktiviti "PRIHAL UJIAN DAN PEPERIKSAAN" daripada template. Minggu itu dilabel *Peperiksaan*. Minggu cadangan RPT yang tidak lagi mengandungi peperiksaan menjadi minggu PdP biasa.
+- **Takwim** dan **Utama**: peperiksaan dipaparkan pada tarikh yang ditetapkan.
+
+Backend lama yang belum dikemas kini masih boleh dibaca (tarikh cadangan RPT digunakan), tetapi tarikh baharu hanya boleh disimpan selepas `backend/Operasi.gs` dan `backend/Sheets.gs` terkini disalin ke Apps Script dan versi baharu diterbitkan.
+
 ## Muat naik PDF selepas semakan
 
 Terbitkan versi terkini `backend/Drive.gs` dan `backend/Code.gs`. Selepas menyambungkan folder, buka pratonton daripada Rekod RPH berstatus Lengkap dan pilih Simpan PDF ke Google Drive. Sistem menggunakan folder tahun, bulan dan minggu, dan mengembalikan pautan sedia ada jika versi yang sama sudah dimuat naik. Untuk memuat naik secara automatik, pilih mod automatik dalam Tetapan Pengajaran. Mod itu menjana dan menghantar PDF ketika rekod Lengkap disimpan melalui aplikasi. Sekiranya muat naik gagal, rekod yang sudah disimpan boleh dibuka dan PDF boleh dihantar semula daripada pratonton. Ujian dengan akaun Google sebenar memerlukan deployment dan kebenaran folder.

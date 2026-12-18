@@ -13,6 +13,7 @@ function setup() {
     Utilities: { getUuid: randomUUID },
     SpreadsheetApp: {
       openById: () => ({
+        insertSheet(name) { tables[name] = [[]]; return this.getSheetByName(name) },
         getSheetByName: name => {
           const table = tables[name]
           return table && {
@@ -63,4 +64,22 @@ test('jadual membenarkan dua slot bersambung, menolak pertindihan dan merekod se
   assert.equal(sejarah[2].sebelum.hari, 1)
   assert.equal(sejarah[2].selepas.hari, 2)
   assert.equal(sejarah[3].selepas, null)
+})
+
+test('tarikh UPSA dan UASA disimpan dalam helaian baharu dan disahkan', () => {
+  const { call, tables } = setup()
+  assert.equal(tables.Tarikh_Peperiksaan, undefined)
+  assert.equal(call('operasi.senarai').operasi.peperiksaan.length, 0)
+  assert.ok(tables.Tarikh_Peperiksaan, 'helaian dicipta automatik')
+  const jenis = 'peperiksaan'
+  const upsa = call('operasi.simpan', { jenis, item: { kod: 'UPSA', mula: '2027-05-10', tamat: '2027-05-14' } })
+  assert.ok(upsa.ok)
+  assert.match(call('operasi.simpan', { jenis, item: { kod: 'UPSA', mula: '2027-05-10', tamat: '2027-05-14' } }).error, /sudah ditetapkan/)
+  assert.match(call('operasi.simpan', { jenis, item: { kod: 'UASA', mula: '2027-10-22', tamat: '2027-10-18' } }).error, /selepas/)
+  assert.match(call('operasi.simpan', { jenis, item: { kod: 'UASA', mula: '2027-02-30', tamat: '2027-03-02' } }).error, /sah/)
+  assert.match(call('operasi.simpan', { jenis, item: { kod: 'PAT', mula: '2027-10-18', tamat: '2027-10-22' } }).error, /tidak sah/)
+  assert.ok(call('operasi.simpan', { jenis, id: upsa.id, item: { kod: 'UPSA', mula: '2027-05-11', tamat: '2027-05-13' } }).ok)
+  assert.equal(JSON.stringify(call('operasi.senarai').operasi.peperiksaan.map(p => [p.kod, p.mula, p.tamat])), JSON.stringify([['UPSA', '2027-05-11', '2027-05-13']]))
+  assert.ok(call('operasi.padam', { jenis, id: upsa.id }).ok)
+  assert.equal(call('operasi.senarai').operasi.peperiksaan.length, 0)
 })
