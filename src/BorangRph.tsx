@@ -204,7 +204,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
               <Medan label="Pelajaran (template)" lebar><select value={pel ? String(pel.no) : ''} onChange={e => pilihPelajaran(e.target.value)}>
                 <option value="">Pilih pelajaran</option>
                 {[...new Set(pelajaran.map(p => p.bidang))].map(b => <optgroup key={b} label={b}>
-                  {pelajaran.filter(p => p.bidang === b).map(p => <option key={p.no} value={p.no}>{p.no}. {p.nama} — {p.topik[0]}</option>)}</optgroup>)}
+                  {pelajaran.filter(p => p.bidang === b).map(p => <option key={p.no} value={p.no}>{p.no}. {p.nama}{p.topik[0] && !p.topik[0].startsWith(p.nama) ? ' — ' + p.topik[0] : ''}</option>)}</optgroup>)}
               </select></Medan>
             </div>
             <p className="cadangan">Topik lain: {(topikLainTemplat[r.tingkatan] ?? []).map(x => <button type="button" key={x} className={'cip-sp' + (r.tajuk === x ? ' dipilih' : '')} onClick={() => setR({ ...r, tajuk: x })}>{x}</button>)}</p>

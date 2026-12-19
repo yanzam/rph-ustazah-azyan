@@ -58,7 +58,7 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
         <li><strong>Tingkatan 1</strong><span className="redup">RPH TG.1 P.ISLAM · SK/SP ikut RPT KP2027 (2027)</span></li>
         <li><strong>Tingkatan 3</strong><span className="redup">RPH TG.3 P.ISLAM</span></li>
         <li><strong>Tingkatan 4</strong><span className="redup">RPH TG4 P ISLAM</span></li>
-        <li><strong>Tingkatan 2 dan 5</strong><span className="redup">Menggunakan susun atur template Tingkatan 1</span></li>
+        <li><strong>Tingkatan 2 dan 5</strong><span className="redup">Bidang, topik, SK, SP dan objektif ikut template TG.2 dan TG.5 · susun atur Word template Tingkatan 1</span></li>
       </ul>
     </section>
 
@@ -96,7 +96,7 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
 
     <section className="kad">
       <h3>Data DSKP tambahan</h3>
-      <p className="redup">Untuk Tingkatan 2 dan 5. Tingkatan 1 menggunakan RPT 2027; Tingkatan 3 dan 4 menggunakan template. {k.dskp.length} entri tersedia.</p>
+      <p className="redup">Pilihan tambahan sahaja. Tingkatan 1 menggunakan RPT 2027; Tingkatan 2 hingga 5 menggunakan senarai dalam template. {k.dskp.length} entri tersedia.</p>
       <label className="medan"><span>Import fail JSON kurikulum</span><input type="file" accept=".json,application/json" disabled={sibuk} onChange={e => { importDskp(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} /></label>
     </section>
 

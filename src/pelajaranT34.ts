@@ -1,4 +1,6 @@
 // Dijana daripada kawalan dropdown template RPH Tingkatan 3 dan 4 (src/templat/rph-t3.docx, rph-t4.docx).
+// Tingkatan 2 dan 5 datang daripada pelajaranT25.ts dan digabungkan di hujung fail ini.
+import { aktivitiT25, pelajaranT25, topikLainT25 } from './pelajaranT25.ts'
 export type PelajaranTemplat = { no: number; nama: string; bidang: string; topik: string[]; sk: string[]; sp: string[]; objektif: { label: string; item: string[] }[] }
 export const pelajaranTemplat: Record<string, PelajaranTemplat[]> = {
  "3": [
@@ -1910,3 +1912,7 @@ export const aktivitiTingkatan: Record<string, string[]> = {
   "- ڤربينچڠن سؤالن اوجين \\ ڤڤريقساءن"
  ]
 }
+
+Object.assign(pelajaranTemplat, pelajaranT25)
+Object.assign(topikLainTemplat, topikLainT25)
+Object.assign(aktivitiTingkatan, aktivitiT25)
