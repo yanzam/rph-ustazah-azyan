@@ -58,7 +58,7 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
         <li><strong>Tingkatan 1</strong><span className="redup">RPH TG.1 P.ISLAM · SK/SP ikut RPT KP2027 (2027)</span></li>
         <li><strong>Tingkatan 3</strong><span className="redup">RPH TG.3 P.ISLAM</span></li>
         <li><strong>Tingkatan 4</strong><span className="redup">RPH TG4 P ISLAM</span></li>
-        <li><strong>Tingkatan 2 dan 5</strong><span className="redup">Bidang, topik, SK, SP dan objektif ikut template TG.2 dan TG.5 · susun atur Word template Tingkatan 1</span></li>
+        <li><strong>Tingkatan 2 dan 5</strong><span className="redup">Pelajaran ikut template TG.2 dan TG.5 · susun atur Word: T2 seperti T3, T5 seperti T4</span></li>
       </ul>
     </section>
 
