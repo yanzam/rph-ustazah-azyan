@@ -107,7 +107,7 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
 
   return <div className="ruang">
     <aside className="sisi">
-      <div className="jenama"><span className="logo-kecil">☾</span><div><strong>RPH Ustazah Azyan</strong><small>Pendidikan Islam</small></div></div>
+      <div className="jenama"><img className="logo-kecil" src={`${import.meta.env.BASE_URL}logo-rph.webp`} width="96" height="96" alt="" /><div><strong>RPH Ustazah Azyan</strong><small>Pendidikan Islam</small></div></div>
       <p className="sisi-tajuk">RPH SAYA</p>
       <nav>{menu.map(m => <button key={m.id} className={halaman === m.id ? 'aktif' : ''} onClick={() => k.buka(m.id)}>{m.ikon}{m.label}</button>)}</nav>
       <button className="keluar" onClick={keluar}><LogOut />Log keluar</button>

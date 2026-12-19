@@ -1,5 +1,5 @@
-const CACHE = 'rph-azyan-v1';
-const SHELL = ['./', './ikon.svg', './manifest.webmanifest'];
+const CACHE = 'rph-azyan-v2';
+const SHELL = ['./', './ikon-192.png', './apple-touch-icon.png', './logo-rph.webp', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

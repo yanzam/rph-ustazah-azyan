@@ -67,7 +67,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .jenama { display: flex; align-items: center; gap: .65rem; padding: .3rem .4rem 1rem; }
 .jenama strong { display: block; font-size: .95rem; color: var(--plum-gelap); line-height: 1.2; }
 .jenama small { color: var(--redup); font-size: .72rem; }
-.logo-kecil { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: .7rem; background: linear-gradient(#a58fd6, var(--plum)); color: #fff6e0; font-size: 1.1rem; flex-shrink: 0; }
+.logo-kecil { display: block; width: 2.6rem; height: 2.6rem; border-radius: .75rem; object-fit: cover; flex-shrink: 0; box-shadow: 0 2px 6px var(--bayang); }
 .sisi-tajuk { font-size: .68rem; font-weight: 700; letter-spacing: .1em; color: var(--redup); margin: .4rem .6rem; }
 .sisi nav { display: flex; flex-direction: column; gap: .15rem; }
 .sisi nav button, .keluar { display: flex; align-items: center; gap: .65rem; padding: .6rem .7rem; border-radius: .65rem; border: 0; background: none; color: #5a4a63; font-size: .9rem; text-align: left; }
