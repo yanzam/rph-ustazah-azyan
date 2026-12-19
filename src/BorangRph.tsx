@@ -1,13 +1,13 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, Save, X } from 'lucide-react'
 import type { Konteks } from './Ruang.tsx'
-import { bolehLengkap, labelKelas, medan, type Medan, type Rph, type Status } from './rph.ts'
+import { belumLengkap, labelKelas, medan, type Medan, type Rph, type Status } from './rph.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { cariPelajaran, isiDaripadaSp, isiTajuk, kriteriaDaripadaObjektif, objektifPelajaran, pilihSp, topikKurikulum } from './kurikulum.ts'
 import { aktivitiTingkatan, pelajaranTemplat, topikLainTemplat } from './pelajaranT34.ts'
 import { ChipPilihan, SenaraiBaris } from './SenaraiBaris.tsx'
-import { mingguBagiTarikh, namaHari, hariDalamMinggu, spMinggu } from './minggu.ts'
+import { hariKhas, mingguBagiTarikh, namaHari, hariDalamMinggu, spMinggu, tarikhPeperiksaan } from './minggu.ts'
 import { slotPadaTarikh, tempoh } from './jadual.ts'
 import { slotRph } from './operasi.ts'
 
@@ -57,6 +57,9 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const pel = pelajaran?.find(p => p.no === pelNo)
   const barisAda = (kunci: 'sp' | 'objektif', teks: string) => r[kunci].split('\n').map(l => l.trim()).includes(teks.trim())
   const aktivitiTemplat = aktivitiBagi(r.tingkatan)
+  /** Hari khas (orientasi, peperiksaan, ujian, program sekolah): SK dan SP tidak wajib untuk Lengkap. */
+  const khas = hariKhas(r.tarikh, tarikhPeperiksaan(k.operasi.peperiksaan)) || (topikLainTemplat[r.tingkatan] ?? []).includes(r.tajuk.trim())
+  const kurang = belumLengkap(r, khas)
   const tempat = [...new Set([...pilihanTemplat.tempat, ...k.operasi.tempat.map(t => t.nama)])]
 
   const ubah = (kunci: Medan, nilai: string) => setR(semasa => {
@@ -85,6 +88,22 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     objektif: pilihSp(semasa.objektif, teks, pilih),
     kriteria: pilihSp(semasa.kriteria, kriteriaDaripadaObjektif(teks), pilih),
   }))
+  /** Objektif template yang sepadan dengan SP (teks SP tanpa nombor; jika tiada, ikut kedudukan). */
+  const objektifBagiSp = (sp: string): string | undefined => {
+    if (!pel) return
+    const bersih = (t: string) => t.replace(/^\d+(?:\.\d+)*\s*/, '').replace(/[\s.،,]+$/u, '').trim()
+    const semua = objektifPelajaran(pel).flatMap(g => g.item)
+    return semua.find(o => bersih(o) === bersih(sp)) ?? (semua.length === pel.sp.length ? semua[pel.sp.indexOf(sp)] : undefined)
+  }
+  /** Tanda SP dalam Kurikulum turut menanda objektifnya, lalu mengisi objektif pembelajaran dan kriteria kejayaan. */
+  const togolSp = (sp: string, pilih: boolean) => {
+    const o = objektifBagiSp(sp)
+    setR(semasa => ({
+      ...semasa,
+      sp: pilihSp(semasa.sp, sp, pilih),
+      ...(o ? { objektif: pilihSp(semasa.objektif, o, pilih), kriteria: pilihSp(semasa.kriteria, kriteriaDaripadaObjektif(o), pilih) } : {}),
+    }))
+  }
 
   /** Objektif yang dipadam turut memadam kriteria yang dijana daripadanya. */
   const ubahObjektif = (baru: string) => setR(semasa => {
@@ -127,7 +146,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   async function simpan(event: FormEvent) {
     event.preventDefault()
     setRalat('')
-    if (r.status === 'Lengkap' && !bolehLengkap(r)) { setRalat('Untuk status Lengkap, isi kelas, masa, tempat, bidang, topik, SK, SP, objektif, kriteria dan aktiviti.'); return }
+    if (r.status === 'Lengkap' && kurang.length) { setRalat('Belum boleh Lengkap. Isi dahulu: ' + kurang.map(m => medan[m]).join(', ') + '.'); return }
     setSibuk(true)
     try {
       await k.simpan(r)
@@ -179,7 +198,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
               </div>)}
             </details>
           </div> : pelajaran ? <div className="pemilih-sp">
-            <p className="redup">Pilih pelajaran daripada senarai dalam template RPH Tingkatan {r.tingkatan}. Bidang, topik dan SK diisi automatik. Tanda SP dan objektif yang diajar; kriteria kejayaan dijana daripada objektif seperti Tingkatan 1.</p>
+            <p className="redup">Pilih pelajaran daripada senarai dalam template RPH Tingkatan {r.tingkatan}. Bidang, topik dan SK diisi automatik. Tanda SP yang diajar: objektifnya ditanda sekali, dan objektif pembelajaran serta kriteria kejayaan diisi automatik. Objektif boleh juga ditanda sendiri.</p>
             <div className="grid-medan">
               <Medan label="Pelajaran (template)" lebar><select value={pel ? String(pel.no) : ''} onChange={e => pilihPelajaran(e.target.value)}>
                 <option value="">Pilih pelajaran</option>
@@ -190,7 +209,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
             <p className="cadangan">Topik lain: {(topikLainTemplat[r.tingkatan] ?? []).map(x => <button type="button" key={x} className={'cip-sp' + (r.tajuk === x ? ' dipilih' : '')} onClick={() => setR({ ...r, tajuk: x })}>{x}</button>)}</p>
             {pel && pel.topik.length > 1 && <p className="cadangan">Unit: {pel.topik.map(x => <button type="button" key={x} dir="rtl" className={'cip-sp' + (r.tajuk === x ? ' dipilih' : '')} onClick={() => setR({ ...r, tajuk: x })}>{x}</button>)}</p>}
             {pel && <details open><summary>Standard Pembelajaran ({pel.sp.filter(sp => barisAda('sp', sp)).length}/{pel.sp.length} dipilih)</summary>
-              {pel.sp.map(sp => <label key={sp} className="pilihan-sp" dir="rtl"><input type="checkbox" checked={barisAda('sp', sp)} onChange={e => ubah('sp', pilihSp(r.sp, sp, e.target.checked))} />{sp}</label>)}
+              {pel.sp.map(sp => <label key={sp} className="pilihan-sp" dir="rtl"><input type="checkbox" checked={barisAda('sp', sp)} onChange={e => togolSp(sp, e.target.checked)} />{sp}</label>)}
             </details>}
             {pel && <details open><summary>Objektif ({objektifPelajaran(pel).flatMap(g => g.item).filter(o => barisAda('objektif', o)).length} dipilih)</summary>
               {objektifPelajaran(pel).map(g => <div key={g.label} className="bidang-sp">
@@ -249,7 +268,8 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
       </div>
 
       <footer className="kaki-borang">
-        {ralat && <p role="alert">{ralat}</p>}
+        {ralat ? <p role="alert">{ralat}</p> : r.status === 'Lengkap' && kurang.length > 0 && <p className="belum-isi">Belum diisi: {kurang.map(m => medan[m]).join(', ')}</p>}
+        {khas && <p className="nota-khas">Hari khas (orientasi / peperiksaan / program): SK dan SP tidak wajib untuk Lengkap.</p>}
         <label className="status-borang">Status<select value={r.status} onChange={e => setR({ ...r, status: e.target.value as Status })}><option>Draf</option><option>Belum lengkap</option><option>Lengkap</option></select></label>
         <button type="button" className="btn-garis" onClick={() => k.pratonton({ ...r })}><Eye size={16} />Pratonton</button>
         <button className="btn-utama" disabled={sibuk}><Save size={16} />{sibuk ? 'Menyimpan…' : 'Simpan RPH'}</button>

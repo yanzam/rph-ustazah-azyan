@@ -25,8 +25,14 @@ export function normal(rekod: Partial<Rph>): Rph {
 export function salinRph(asal: Rph): Rph {
   return { ...Object.fromEntries(kunci.map(key => [key, asal[key] ?? ''])), status: 'Draf' } as Rph
 }
-export function bolehLengkap(r: Rph): boolean {
-  return wajibLengkap.every(key => r[key]?.trim())
+/** Medan yang tidak wajib bagi RPH hari khas (minggu orientasi, peperiksaan, ujian, program sekolah). */
+export const tidakWajibKhas: Medan[] = ['sk', 'sp']
+/** Medan wajib yang masih kosong. khas = hari tanpa PdP biasa, SK dan SP tidak perlu diisi. */
+export function belumLengkap(r: Rph, khas = false): Medan[] {
+  return wajibLengkap.filter(key => !(khas && tidakWajibKhas.includes(key)) && !r[key]?.trim())
+}
+export function bolehLengkap(r: Rph, khas = false): boolean {
+  return belumLengkap(r, khas).length === 0
 }
 export const namaSekolah = 'SMK Palong Timur, Segamat, Johor'
 

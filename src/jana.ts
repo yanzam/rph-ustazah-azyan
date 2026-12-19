@@ -33,6 +33,6 @@ export function janaRph(slot: SlotJana, minggu: MingguSekolah, tarikh: string, t
     r.tajuk = minggu.nota.split('\n')[0]
     r.aktiviti = minggu.nota.split('\n').slice(1).join(' ')
   }
-  r.status = bolehLengkap(r) ? 'Lengkap' : 'Draf'
+  r.status = bolehLengkap(r, !!peperiksaan || minggu.jenis === 'orientasi') ? 'Lengkap' : 'Draf'
   return r
 }

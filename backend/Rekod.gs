@@ -37,7 +37,8 @@ function urusRekod_(body, store) {
   if ((rekod.mula && !clock.test(rekod.mula)) || (rekod.tamat && !clock.test(rekod.tamat)) || (rekod.mula && rekod.tamat && rekod.mula >= rekod.tamat)) {
     return { error: 'Semak masa mula dan masa tamat.' };
   }
-  if (rekod.status === 'Lengkap' && ['tingkatan','kelas','mula','tamat','tempat','bidang','tajuk','sk','sp','objektif','kriteria','aktiviti'].some(key => !rekod[key])) {
+  // SK dan SP tidak wajib di sini: RPH hari khas (orientasi / peperiksaan) boleh Lengkap tanpanya; aplikasi menyemak hari biasa.
+  if (rekod.status === 'Lengkap' && ['tingkatan','kelas','mula','tamat','tempat','bidang','tajuk','objektif','kriteria','aktiviti'].some(key => !rekod[key])) {
     return { error: 'Isi semua maklumat asas dan kandungan pengajaran sebelum menandakan RPH lengkap.' };
   }
   if (index >= 0) {
