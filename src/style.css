@@ -420,3 +420,15 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .pilihan-tempat button.dipilih { background: var(--pastel); border-color: var(--plum); color: var(--plum-gelap); font-weight: 650; }
 .medan input[dir=auto]::placeholder { font-family: 'Plus Jakarta Sans', sans-serif; font-size: .9rem; }
 .pilihan-tempat button { font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', sans-serif; }
+
+/* Utama: hari ini, jadual hari ini, takwim melintang */
+.hari-ini { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 .5rem; padding: .3rem .65rem; border-radius: .6rem; background: var(--pastel); color: var(--plum-gelap); font-size: .82rem; font-weight: 650; }
+.kepala-kad .kad-label { margin: 0; }
+.jadual-hari-ini { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.jadual-hari-ini li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; padding: .55rem .7rem; border: 1px solid var(--sempadan); border-radius: .8rem; background: #fff; }
+.masa-hari { display: grid; text-align: center; min-width: 3.1rem; padding: .25rem .4rem; border-radius: .55rem; background: var(--lembut-2); color: var(--plum-gelap); font-weight: 700; font-size: .85rem; line-height: 1.2; }
+.masa-hari small { font-weight: 500; font-size: .7rem; color: var(--redup); }
+.jadual-hari-ini strong { display: block; font-size: .9rem; }
+.jadual-hari-ini small { color: var(--redup); font-size: .75rem; }
+.tiada-kelas { margin: .2rem 0; padding: .9rem; text-align: center; border: 1px dashed var(--sempadan-2); border-radius: .8rem; color: var(--redup); font-weight: 600; }
+.garis-masa.melintang { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .7rem 1.2rem; }
