@@ -3,6 +3,7 @@ import { ExternalLink, LogOut } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import type { Balasan } from '../api.ts'
 import { namaSekolah } from '../rph.ts'
+import { NotifikasiTetapan } from '../NotifikasiTetapan.tsx'
 
 export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
   const [pautan, setPautan] = useState('')
@@ -90,6 +91,8 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
           <option value="auto">Muat naik PDF secara automatik bila RPH Lengkap</option>
         </select></label>
     </section>
+
+    <NotifikasiTetapan k={k} />
 
     <section className="kad">
       <h3>Data DSKP tambahan</h3>

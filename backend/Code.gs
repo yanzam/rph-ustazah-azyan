@@ -26,6 +26,7 @@ function doPost(event) {
         CacheService.getScriptCache().put('sesi:' + token, 'aktif', 3600);
         return reply_({ token });
       }
+      if (body.action === 'noti.ambil') return reply_(ambilNotifikasi_(body, store));
       const cache = CacheService.getScriptCache();
       if (typeof body.token !== 'string' || !/^[0-9a-f-]{72}$/i.test(body.token) || !cache.get('sesi:' + body.token)) {
         return reply_({ error: 'Sesi tamat. Sila masuk semula.', code: 'SESI_TAMAT' });
@@ -34,7 +35,11 @@ function doPost(event) {
         cache.remove('sesi:' + body.token);
         return reply_({ ok: true });
       }
-      if (['operasi.senarai', 'operasi.simpan', 'operasi.padam'].includes(body.action)) return reply_(urusOperasiRph_(body, store));
+      if (['operasi.senarai', 'operasi.simpan', 'operasi.padam'].includes(body.action)) {
+        if (body.action !== 'operasi.senarai') cache.remove('noti:jadual');
+        return reply_(urusOperasiRph_(body, store));
+      }
+      if (['noti.kunci', 'noti.langgan', 'noti.status', 'noti.uji', 'noti.henti'].includes(body.action)) return reply_(urusNotifikasi_(body, store));
       if (body.action === 'dskp.import') return reply_(importDskpJson_(body, store));
       if (body.action === 'rph.rujukan') return reply_(rujukanRph_(body, store));
       if (['rph.senarai', 'rph.simpan', 'rph.padam'].includes(body.action)) return reply_(urusRekod_(body, store));

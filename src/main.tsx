@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import './style.css'
 import gambarUstazah from './aset-rph/ustazah-azyan.webp'
 import { request, sesiTamat } from './api.ts'
@@ -54,7 +54,7 @@ function App() {
 
   return <main className="log-masuk">
     <section className="kad-masuk">
-      <header className="brand"><div className="logo"><BookOpen aria-hidden="true" /><span aria-hidden="true">☾</span></div><div>
+      <header className="brand"><img className="logo" src={`${import.meta.env.BASE_URL}logo-rph.webp`} width={96} height={96} alt="" /><div>
         <h1>RPH USTAZAH AZYAN</h1>
         <p className="subject">PENDIDIKAN ISLAM</p>
       </div></header>

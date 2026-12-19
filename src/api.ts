@@ -6,6 +6,7 @@ export type Balasan = {
   versi?: string; autoPdf?: boolean; operasi?: Operasi; diimport?: number; dilangkau?: number; rekod?: Rph[]; dskp?: Dskp[]
   token?: string; error?: string; code?: string; nama?: string; id?: string; status?: string; url?: string
   pautan?: string; drive?: Partial<DriveRph> & { url: string }
+  kunci?: string; rahsia?: string; aktif?: boolean; jenis?: { harian: boolean; jumaat: boolean; kelas: boolean }
 }
 export type Akses = (action: string, payload?: Record<string, unknown>) => Promise<Balasan>
 

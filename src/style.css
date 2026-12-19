@@ -48,8 +48,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 1rem; }
 .brand h1 { margin: 0; font-size: clamp(1.3rem, 5vw, 1.7rem); font-weight: 700; color: var(--plum-gelap); letter-spacing: -.02em; }
 .brand .subject { margin: 0; color: var(--magenta); letter-spacing: .2em; font-weight: 650; font-size: .8rem; }
-.brand .logo { position: relative; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: var(--lembut-2); color: var(--plum); }
-.brand .logo span { position: absolute; top: -10px; right: -4px; font-size: 1.1rem; }
+.brand .logo { display: block; width: 3.6rem; height: 3.6rem; border-radius: 1.1rem; object-fit: cover; flex-shrink: 0; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--sempadan-2), 0 8px 18px var(--bayang); transform: rotate(-4deg); }
 .ilustrasi-masuk { display: block; height: 13rem; width: auto; margin: 1rem auto .4rem; filter: drop-shadow(0 10px 14px #6a599822); -webkit-mask-image: linear-gradient(#000 82%, #0000); mask-image: linear-gradient(#000 82%, #0000); }
 .kad-masuk h2 { font-size: 1.05rem; margin: 1rem 0; }
 .kad-masuk form { text-align: left; }
@@ -405,3 +404,10 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* Notifikasi */
+.pilihan-noti { list-style: none; margin: .8rem 0; padding: 0; display: grid; gap: .5rem; }
+.pilihan-noti label { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .8rem; border: 1px solid var(--sempadan); border-radius: .8rem; background: #fff; cursor: pointer; }
+.pilihan-noti input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; accent-color: var(--plum); flex-shrink: 0; }
+.pilihan-noti span { display: grid; gap: .15rem; }
+.pilihan-noti small { color: var(--redup); font-size: .8rem; line-height: 1.4; }

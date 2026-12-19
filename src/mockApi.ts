@@ -35,6 +35,8 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
       return { id, versi }
     }
     case 'rph.padam': s.rekod = s.rekod.filter(r => r.id !== p.id); tulis(s); return {}
+    case 'noti.status': return { aktif: false }
+    case 'noti.kunci': case 'noti.langgan': case 'noti.uji': case 'noti.henti': return ralat('Notifikasi push hanya berfungsi pada laman sebenar.')
     case 'operasi.senarai': return { operasi: s.operasi as never }
     case 'operasi.simpan': {
       const jenis = p.jenis as keyof Stor['operasi']

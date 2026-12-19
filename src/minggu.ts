@@ -123,3 +123,11 @@ export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperi
   for (const p of peperiksaan) hasil.push({ tajuk: p.nama, tarikh: julatTarikh(p.mula, p.tamat), jenis: 'ujian', rujukan: p.mula })
   return hasil.map((p, i) => [p, i] as const).sort((a, b) => a[0].rujukan.localeCompare(b[0].rujukan) || a[1] - b[1]).map(([p]) => p)
 }
+
+/** Semua hari persekolahan (Isnin–Jumaat) dalam takwim, tanpa minggu cuti dan cuti umum. Untuk notifikasi di pelayan. */
+export function hariSekolahSetahun(): string[] {
+  return senaraiMinggu.filter(m => m.jenis !== 'cuti').flatMap(m => {
+    const cuti = tarikhCuti(m)
+    return [0, 1, 2, 3, 4].map(i => tambahHari(m.mula, i)).filter(t => t <= m.tamat && t !== cuti)
+  })
+}
