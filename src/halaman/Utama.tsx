@@ -1,7 +1,7 @@
 import { labelKelas } from '../rph.ts'
 import { ArrowRight, BookOpen, CalendarCheck, CalendarDays, Plus } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
-import gambarUstazah from '../aset-rph/ustazah-azyan.png'
+import gambarUstazah from '../aset-rph/ustazah-azyan.webp'
 import { jenisMinggu, julatMinggu, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni, tarikhPeperiksaan } from '../minggu.ts'
 import { slotMinggu } from './JanaRph.tsx'
 
@@ -28,7 +28,7 @@ export function Utama({ k }: { k: Konteks }) {
         <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
         <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</small></span>
       </li>)}</ul>
-      <img className="hero-gambar" src={gambarUstazah} alt="" />
+      <img className="hero-gambar" src={gambarUstazah} alt="" width={420} height={761} decoding="async" />
     </section>
 
     <div className="lajur">
