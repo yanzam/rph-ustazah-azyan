@@ -28,7 +28,7 @@ export function Utama({ k }: { k: Konteks }) {
         <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
         <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</small></span>
       </li>)}</ul>
-      <img className="hero-gambar" src={gambarUstazah} alt="" width={420} height={761} decoding="async" />
+      <img className="hero-gambar" src={gambarUstazah} alt="" width={460} height={717} decoding="async" />
     </section>
 
     <div className="lajur">

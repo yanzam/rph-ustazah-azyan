@@ -8,18 +8,26 @@ const pecahItem = (teks: string) => teks.split('،').map(t => t.trim()).filter(B
  * Senarai baris (satu baris = satu item dalam jadual RPH).
  * Setiap baris boleh ditanda untuk dipadam serentak, dipadam terus dengan ×, atau diedit.
  */
-export function SenaraiBaris({ nilai, ubah, label }: { nilai: string; ubah: (v: string) => void; label: string }) {
+export function SenaraiBaris({ nilai, ubah, label, pilihan, setPilihan, padamDipilih }: {
+  nilai: string; ubah: (v: string) => void; label: string
+  /** Pilihan (untuk dipadam) dikawal dari luar, contohnya objektif yang turut menanda kriteria. */
+  pilihan?: Set<number>; setPilihan?: (s: Set<number>) => void
+  /** Ganti cara memadam baris yang dipilih (contohnya turut memadam kriteria berkaitan). */
+  padamDipilih?: (indeks: Set<number>) => void
+}) {
   const [barisBaru, setBarisBaru] = useState(false)
   const baris = [...(nilai ? pecahBaris(nilai) : []), ...(barisBaru ? [''] : [])]
-  const [dipilih, setDipilih] = useState<Set<number>>(new Set())
+  const [pilihanSendiri, setPilihanSendiri] = useState<Set<number>>(new Set())
+  const dipilih = pilihan ?? pilihanSendiri
+  const setDipilih = setPilihan ?? setPilihanSendiri
   const tetap = (senarai: string[]) => { setDipilih(new Set()); setBarisBaru(false); ubah(senarai.join('\n')) }
-  const tanda = (i: number, ya: boolean) => setDipilih(lama => { const s = new Set(lama); if (ya) s.add(i); else s.delete(i); return s })
+  const tanda = (i: number, ya: boolean) => { const s = new Set(dipilih); if (ya) s.add(i); else s.delete(i); setDipilih(s) }
   const semua = baris.length > 0 && dipilih.size === baris.length
 
   return <div className="senarai-item">
     {baris.length > 0 && <div className="alat-baris">
       <label><input type="checkbox" checked={semua} onChange={e => setDipilih(e.target.checked ? new Set(baris.map((_, i) => i)) : new Set())} />Pilih semua</label>
-      <button type="button" className="btn-padam" disabled={!dipilih.size} onClick={() => tetap(baris.filter((_, i) => !dipilih.has(i)))}>
+      <button type="button" className="btn-padam" disabled={!dipilih.size} onClick={() => { if (padamDipilih) { padamDipilih(new Set(dipilih)); setBarisBaru(false) } else tetap(baris.filter((_, i) => !dipilih.has(i))) }}>
         <Trash2 size={14} />Padam dipilih{dipilih.size ? ' (' + dipilih.size + ')' : ''}</button>
     </div>}
     <ol>

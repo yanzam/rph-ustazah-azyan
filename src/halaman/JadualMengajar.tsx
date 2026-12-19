@@ -81,13 +81,15 @@ export function JadualMengajar({ k }: { k: Konteks }) {
       <ul className="senarai-baris">{kelas.map((c: Kelas) => <li key={c.id}>
         <strong>{c.nama}</strong><span className="redup">Tingkatan {c.tingkatan}{c.murid ? ' · ' + c.murid + ' murid' : ''} · {jadual.filter(s => s.kelasId === c.id).length} waktu</span>
         <button className="btn-garis kecil" onClick={() => setBorang(awal('kelas', { id: c.id, nama: c.nama, tingkatan: c.tingkatan, murid: c.murid ? String(c.murid) : '' }))}>Ubah</button>
+        <button className="btn-x" aria-label={'Padam kelas ' + c.nama} title="Padam" disabled={sibuk} onClick={() => padam('kelas', c.id)}><X size={16} /></button>
       </li>)}</ul>
     </section>
 
     <section className="kad">
       <div className="kepala-kad"><h3>Tempat PdP</h3><button className="btn-garis" onClick={() => setBorang(awal('tempat'))}>+ Tempat baharu</button></div>
       <ul className="senarai-baris">{tempat.map(t => <li key={t.id}><strong dir="auto">{t.nama}</strong>
-        <button className="btn-ikon" aria-label="Ubah tempat" onClick={() => setBorang(awal('tempat', { id: t.id, nama: t.nama }))}><Pencil size={15} /></button></li>)}</ul>
+        <button className="btn-ikon" aria-label="Ubah tempat" onClick={() => setBorang(awal('tempat', { id: t.id, nama: t.nama }))}><Pencil size={15} /></button>
+        <button className="btn-x" aria-label={'Padam tempat ' + t.nama} title="Padam" disabled={sibuk} onClick={() => padam('tempat', t.id)}><X size={16} /></button></li>)}</ul>
     </section>
 
     {borang && <div className="lapisan" role="dialog" aria-modal="true">
