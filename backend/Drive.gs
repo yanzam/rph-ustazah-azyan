@@ -21,7 +21,6 @@
   }
 }
 
-const BULAN_DRIVE_ = ['JANUARI','FEBRUARI','MAC','APRIL','MEI','JUN','JULAI','OGOS','SEPTEMBER','OKTOBER','NOVEMBER','DISEMBER'];
 
 function tarikhSahDrive_(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
@@ -64,21 +63,20 @@ function konteksDrive_(store) {
   return { sheet, folderSheet, rootId, rows };
 }
 
-/** Folder TAHUN / BULAN / MINGGU n di bawah folder utama; direkod dalam Folder_Google_Drive. */
+/** Folder TAHUN / MINGGU n di bawah folder utama; direkod dalam Folder_Google_Drive. */
 function folderMingguDrive_(ctx, tarikh, minggu) {
   function anak(parent, name) {
     const iterator = parent.getFoldersByName(name);
     return iterator.hasNext() ? iterator.next() : parent.createFolder(name);
   }
   const tahun = tarikh.slice(0, 4);
-  const bulan = BULAN_DRIVE_[Number(tarikh.slice(5, 7)) - 1];
   const nama = 'MINGGU ' + Number(minggu);
-  const folder = anak(anak(anak(DriveApp.getFolderById(ctx.rootId), tahun), bulan), nama);
+  const folder = anak(anak(DriveApp.getFolderById(ctx.rootId), tahun), nama);
   const folderId = folder.getId();
   const folderCount = ctx.folderSheet.getLastRow() - 1;
   const folderIds = folderCount > 0 ? ctx.folderSheet.getRange(2, 1, folderCount, 1).getValues().flat() : [];
   if (!folderIds.includes(folderId)) {
-    ctx.folderSheet.appendRow([folderId, JSON.stringify({ rootId: ctx.rootId, tahun, bulan, minggu: nama }), new Date().toISOString()]);
+    ctx.folderSheet.appendRow([folderId, JSON.stringify({ rootId: ctx.rootId, tahun, minggu: nama }), new Date().toISOString()]);
   }
   return folder;
 }
@@ -165,21 +163,19 @@ function muatNaikPdfMinggu_(body, store) {
   return { drive: { url: file.getUrl(), failId: file.getId(), folderId: folder.getId(), nama: file.getName(), gabungan: true } };
 }
 
-/** Poster cuti / peperiksaan (PNG) ke folder TAHUN / POSTER; fail lama yang sama nama digantikan. */
+/** Poster cuti / peperiksaan (PNG) ke folder TAHUN / MINGGU n; fail lama yang sama nama digantikan. */
 function muatNaikPoster_(body, store) {
   const png = body.png;
   if (typeof png !== 'string' || png.length > 8000000 || !/^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(png)) {
     return { error: 'Fail poster tidak sah atau melebihi saiz yang dibenarkan.' };
   }
   const asas = bersihNamaDrive_(String(body.nama || '').replace(/\.png$/i, '')).slice(0, 150);
-  if (!asas || !tarikhSahDrive_(body.tarikh)) return { error: 'Maklumat poster tidak sah.' };
-  const rootId = store.getProperty('DRIVE_FOLDER_ID');
-  if (!rootId) return { error: 'Sambungkan folder Google Drive dahulu (Tetapan).' };
-  function anak(parent, name) {
-    const iterator = parent.getFoldersByName(name);
-    return iterator.hasNext() ? iterator.next() : parent.createFolder(name);
+  if (!asas || !tarikhSahDrive_(body.tarikh) || !/^\d{1,2}$/.test(String(body.minggu)) || Number(body.minggu) < 1) {
+    return { error: 'Maklumat poster tidak sah.' };
   }
-  const folder = anak(anak(DriveApp.getFolderById(rootId), body.tarikh.slice(0, 4)), 'POSTER');
+  const ctx = konteksDrive_(store);
+  if (ctx.error) return ctx;
+  const folder = folderMingguDrive_(ctx, body.tarikh, body.minggu);
   const nama = asas + '.png';
   const lama = folder.getFilesByName(nama);
   while (lama.hasNext()) lama.next().setTrashed(true);

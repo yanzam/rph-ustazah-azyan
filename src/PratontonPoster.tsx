@@ -45,7 +45,7 @@ export function PratontonPoster({ k, poster, tutup }: { k: Konteks; poster: Post
         r.onerror = () => gagal(new Error('Poster tidak dapat dibaca.'))
         r.readAsDataURL(hasil.blob)
       })
-      const balas = await k.akses('drive.poster', { png, nama: hasil.nama, tarikh: poster.mula })
+      const balas = await k.akses('drive.poster', { png, nama: hasil.nama, tarikh: poster.mula, minggu: poster.folderMinggu })
       if (balas.drive) { setDrive(balas.drive); k.maklum('Poster disimpan ke Google Drive.') }
     } catch (e) { setRalat(e instanceof Error ? e.message : 'Muat naik gagal.') }
     finally { setSibuk(false) }

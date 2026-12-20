@@ -6,7 +6,8 @@ import logoSekolah from './aset-rph/logo-sekolah.webp'
 import corakBunga from './aset-rph/corak-bunga.svg'
 
 export type JenisPoster = 'cuti' | 'umum' | 'ujian'
-export type Poster = { tajuk: string; jenis: JenisPoster; mula: string; tamat: string; minggu?: number }
+/** minggu: dipaparkan pada poster. folderMinggu: folder Drive (minggu itu, atau minggu terakhir sebelum cuti). */
+export type Poster = { tajuk: string; jenis: JenisPoster; mula: string; tamat: string; minggu?: number; folderMinggu: number }
 
 const labelPoster: Record<JenisPoster, string> = { cuti: 'CUTI SEKOLAH', umum: 'CUTI UMUM', ujian: 'PEPERIKSAAN' }
 const bulan: Record<string, string> = { JANUARI: '01', FEBRUARI: '02', MAC: '03', APRIL: '04', MEI: '05', JUN: '06', JULAI: '07', OGOS: '08', SEPTEMBER: '09', OKTOBER: '10', NOVEMBER: '11', DISEMBER: '12' }
@@ -19,16 +20,21 @@ export function posterCutiPenggal(m: MingguRpt): Poster | undefined {
   const p = julat.match(/(\d+)\s*([A-Z]+)?\s*[–-]\s*(\d+)\s+([A-Z]+)\s+(\d{4})/)
   if (!p || !bulan[p[4]]) return undefined
   const b1 = bulan[p[2] ?? p[4]] ?? bulan[p[4]]
-  return { tajuk, jenis: 'cuti', mula: `${p[5]}-${b1}-${dua(p[1])}`, tamat: `${p[5]}-${bulan[p[4]]}-${dua(p[3])}` }
+  const i = mingguRpt.indexOf(m)
+  const sebelum = mingguRpt.slice(0, Math.max(0, i)).reverse().find(w => w.minggu != null)?.minggu ?? 1
+  return { tajuk, jenis: 'cuti', mula: `${p[5]}-${b1}-${dua(p[1])}`, tamat: `${p[5]}-${bulan[p[4]]}-${dua(p[3])}`, folderMinggu: sebelum }
 }
 
 /** Poster bagi satu minggu persekolahan: minggu cuti, cuti umum dan peperiksaan dalam minggu itu. */
 export function posterMinggu(m: MingguSekolah, pep: TarikhPeperiksaan[]): Poster[] {
   const hasil: Poster[] = []
-  if (m.jenis === 'cuti') hasil.push({ tajuk: (m.nota ?? 'CUTI').split('\n')[0], jenis: 'cuti', mula: m.mula, tamat: m.tamat })
+  if (m.jenis === 'cuti') hasil.push({ tajuk: (m.nota ?? 'CUTI').split('\n')[0], jenis: 'cuti', mula: m.mula, tamat: m.tamat, folderMinggu: m.minggu })
   const cuti = tarikhCuti(m)
-  if (cuti) hasil.push({ tajuk: namaCuti(m), jenis: 'umum', mula: cuti, tamat: cuti, minggu: m.minggu })
-  for (const p of peperiksaanMinggu(m, pep)) hasil.push({ tajuk: p.nama, jenis: 'ujian', mula: p.mula, tamat: p.tamat, minggu: mingguBagiTarikh(p.mula)?.minggu ?? m.minggu })
+  if (cuti) hasil.push({ tajuk: namaCuti(m), jenis: 'umum', mula: cuti, tamat: cuti, minggu: m.minggu, folderMinggu: m.minggu })
+  for (const p of peperiksaanMinggu(m, pep)) {
+    const minggu = mingguBagiTarikh(p.mula)?.minggu ?? m.minggu
+    hasil.push({ tajuk: p.nama, jenis: 'ujian', mula: p.mula, tamat: p.tamat, minggu, folderMinggu: minggu })
+  }
   return hasil
 }
 
