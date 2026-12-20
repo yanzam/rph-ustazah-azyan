@@ -136,7 +136,9 @@ export function isiDokumen(xml: string, r: Rph): string {
     }
     slot.forEach((sel, i) => {
       const nombor = sel[sel.length - 2]
-      if (teksSel(nombor).trim()) isiSel(doc, nombor, [String(i + 1)])
+      // Lajur nombor: diisi walaupun kosong dalam template (contoh Kriteria Kejayaan T1/T3), asalkan lajurnya sempit.
+      const lebar = Number(nombor.getElementsByTagName('w:tcW')[0]?.getAttribute('w:w') ?? 0)
+      if (teksSel(nombor).trim() || (lebar > 0 && lebar <= 700)) isiSel(doc, nombor, [String(i + 1)])
       isiSel(doc, sel[sel.length - 1], teks[i] ? [teks[i]] : [])
     })
     slot = []
