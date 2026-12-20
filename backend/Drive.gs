@@ -164,3 +164,25 @@ function muatNaikPdfMinggu_(body, store) {
   SpreadsheetApp.flush();
   return { drive: { url: file.getUrl(), failId: file.getId(), folderId: folder.getId(), nama: file.getName(), gabungan: true } };
 }
+
+/** Poster cuti / peperiksaan (PNG) ke folder TAHUN / POSTER; fail lama yang sama nama digantikan. */
+function muatNaikPoster_(body, store) {
+  const png = body.png;
+  if (typeof png !== 'string' || png.length > 8000000 || !/^iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(png)) {
+    return { error: 'Fail poster tidak sah atau melebihi saiz yang dibenarkan.' };
+  }
+  const asas = bersihNamaDrive_(String(body.nama || '').replace(/\.png$/i, '')).slice(0, 150);
+  if (!asas || !tarikhSahDrive_(body.tarikh)) return { error: 'Maklumat poster tidak sah.' };
+  const rootId = store.getProperty('DRIVE_FOLDER_ID');
+  if (!rootId) return { error: 'Sambungkan folder Google Drive dahulu (Tetapan).' };
+  function anak(parent, name) {
+    const iterator = parent.getFoldersByName(name);
+    return iterator.hasNext() ? iterator.next() : parent.createFolder(name);
+  }
+  const folder = anak(anak(DriveApp.getFolderById(rootId), body.tarikh.slice(0, 4)), 'POSTER');
+  const nama = asas + '.png';
+  const lama = folder.getFilesByName(nama);
+  while (lama.hasNext()) lama.next().setTrashed(true);
+  const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(png), 'image/png', nama));
+  return { drive: { url: file.getUrl(), failId: file.getId(), folderId: folder.getId(), nama } };
+}

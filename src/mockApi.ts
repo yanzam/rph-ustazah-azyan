@@ -61,6 +61,11 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
     }
     case 'drive.simpan': s.drive = String(p.pautan); tulis(s); return { id: 'mock', nama: 'RPH 2027 (olok-olok)', pautan: s.drive, status: 'Disambungkan' }
     case 'drive.putus': s.drive = ''; tulis(s); return { status: 'Belum disambungkan' }
+    case 'drive.poster': {
+      if (!s.drive) throw new Error('Sambungkan folder Google Drive dahulu (Tetapan).')
+      const failId = 'mock-' + crypto.randomUUID().slice(0, 8)
+      return { drive: { url: 'https://drive.google.com/file/d/' + failId, failId, nama: String(p.nama) } }
+    }
     case 'drive.pdf': case 'drive.minggu': {
       if (!s.drive) throw new Error('Sambungkan folder Google Drive dahulu (Tetapan).')
       const senarai = Array.isArray(p.rph) ? (p.rph as { id: string; versi: string }[]) : [{ id: String(p.id), versi: String(p.versi) }]

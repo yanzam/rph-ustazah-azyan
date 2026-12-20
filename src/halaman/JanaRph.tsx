@@ -122,7 +122,7 @@ export function JanaRph({ k }: { k: Konteks }) {
       const poster = [...posterMinggu(m, pep), ...[posterSelepasMinggu(m)].filter(p => !!p)]
       return poster.length > 0 && <div className="poster-minggu">{poster.map(p => <div key={p.jenis + p.mula} className={'item-poster ' + p.jenis}>
         <span><b>{p.jenis === 'ujian' ? 'Peperiksaan' : p.jenis === 'umum' ? 'Cuti umum' : 'Cuti sekolah'}</b>{p.tajuk}<small>{tarikhPoster(p)}</small></span>
-        <ButangPoster poster={p} />
+        <ButangPoster k={k} poster={p} />
       </div>)}</div>
     })()}
     {slotAktif.length > 0 && !bolehUpload && <div className="banner amaran" role="status"><strong>Upload sekaligus belum boleh.</strong> {[belumDijana ? belumDijana + ' slot belum dijana' : '', belumLengkap ? belumLengkap + ' RPH belum Lengkap' : ''].filter(Boolean).join(' dan ')}. Lengkapkan semua RPH minggu ini dahulu.</div>}

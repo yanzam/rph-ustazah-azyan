@@ -43,8 +43,11 @@ export function tarikhPoster(p: Poster): string {
   return p.mula === p.tamat ? formatTarikh(p.mula, true) : formatTarikh(p.mula, true) + ' – ' + formatTarikh(p.tamat, true)
 }
 
+const tarikhNama = (iso: string) => iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4)
+/** Nama fail: "Tajuk Tarikh (MINGGU n)", contoh "CUTI TAHUN BARU CINA 05-02-2027 (MINGGU 5).png". */
 export function namaFailPoster(p: Poster): string {
-  return ('POSTER ' + p.tajuk).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.png'
+  const tarikh = p.mula === p.tamat ? tarikhNama(p.mula) : tarikhNama(p.mula) + ' - ' + tarikhNama(p.tamat)
+  return (p.tajuk + ' ' + tarikh + (p.minggu ? ' (MINGGU ' + p.minggu + ')' : '')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.png'
 }
 
 const muatImej = (src: string) => new Promise<HTMLImageElement>((ok, gagal) => {

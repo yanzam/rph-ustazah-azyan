@@ -49,6 +49,7 @@ function doPost(event) {
       }
       if (body.action === 'drive.pdf') return reply_(muatNaikPdfRph_(body, store));
       if (body.action === 'drive.minggu') return reply_(muatNaikPdfMinggu_(body, store));
+      if (body.action === 'drive.poster') return reply_(muatNaikPoster_(body, store));
       if (['drive.status', 'drive.uji', 'drive.simpan', 'drive.putus'].includes(body.action)) {
         return reply_(folderDrive_(body, store));
       }
