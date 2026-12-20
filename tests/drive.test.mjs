@@ -51,18 +51,19 @@ function setup(rekod = [asas]) {
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] }), flush() {} },
     Utilities: { base64Decode: data => Buffer.from(data, 'base64'), newBlob: (data, type, name) => ({ data, type, name }) },
   }
-  runInNewContext(source + '\nthis.satu = muatNaikPdfRph_; this.minggu = muatNaikPdfMinggu_', ctx)
+  runInNewContext(source + '\nthis.satu = muatNaikPdfRph_; this.minggu = muatNaikPdfMinggu_; this.poster = muatNaikPoster_', ctx)
   const store = { getProperty: key => key === 'DRIVE_FOLDER_ID' ? '0' : 'sheets' }
-  const folderMinggu = () => roots[0].children.get('2027').children.get('JANUARI').children.get('MINGGU 2')
+  const folderMinggu = () => roots[0].children.get('2027').children.get('MINGGU 2')
   return {
     roots, folderRows, records, folderMinggu,
     data: i => JSON.parse(records[i][1]),
     upload: (overwrite = {}) => ctx.satu({ id: 'rph-0', versi, pdf, ...overwrite }, store),
+    poster: body => ctx.poster(body, store),
     uploadMinggu: (overwrite = {}) => ctx.minggu({ rph: records.map(r => ({ id: r[0], versi })), mula: '2027-01-11', tamat: '2027-01-15', minggu: 2, pdf, ...overwrite }, store),
   }
 }
 
-test('nama fail RPH ialah "KELAS TARIKH (MINGGU) PAI" dalam folder tahun/bulan/minggu', () => {
+test('nama fail RPH ialah "KELAS TARIKH (MINGGU) PAI" dalam folder tahun/minggu', () => {
   const { folderRows, folderMinggu, upload } = setup()
   const result = upload()
   assert.equal(result.drive.nama, '1 Arif 11-01-2027 (MINGGU 2) PAI.pdf')
@@ -114,4 +115,16 @@ test('upload sekaligus ditolak jika ada RPH belum lengkap atau di luar minggu', 
   const luar = setup([asas, { ...asas, tarikh: '2027-01-20' }])
   assert.match(luar.uploadMinggu().error, /luar minggu/)
   assert.match(setup().uploadMinggu({ rph: [] }).error, /tidak sah/)
+})
+
+test('poster PNG masuk folder TAHUN / MINGGU n dan menggantikan poster sama nama', () => {
+  const { roots, poster } = setup()
+  const png = Buffer.from('\x89PNG\r\n\x1a\n0000', 'latin1').toString('base64')
+  const badan = { png, nama: 'CUTI PENGGAL 1 06-03-2027 - 14-03-2027.png', tarikh: '2027-03-06', minggu: 9 }
+  assert.equal(poster(badan).drive.nama, 'CUTI PENGGAL 1 06-03-2027 - 14-03-2027.png')
+  poster(badan)
+  const folder = roots[0].children.get('2027').children.get('MINGGU 9')
+  assert.equal(folder.files.filter(f => !f.trashed).length, 1)
+  assert.match(poster({ ...badan, minggu: undefined }).error, /tidak sah/)
+  assert.match(poster({ ...badan, png: 'JVBERi0x' }).error, /tidak sah/)
 })
