@@ -4,6 +4,7 @@ import type { Konteks } from '../Ruang.tsx'
 import gambarUstazah from '../aset-rph/ustazah-azyan.webp'
 import { formatTarikh, hariDalamMinggu, jenisMinggu, julatMinggu, namaHari, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni, tarikhPeperiksaan } from '../minggu.ts'
 import { slotMinggu } from './JanaRph.tsx'
+import { warnaKelas } from '../warnaKelas.ts'
 
 export function Utama({ k }: { k: Konteks }) {
   const semasa = mingguSemasa()
@@ -43,7 +44,7 @@ export function Utama({ k }: { k: Konteks }) {
       </section>
       <section className="kad">
         <div className="kepala-kad"><p className="kad-label"><Clock size={15} />JADUAL MENGAJAR HARI INI</p><button className="pautan" onClick={() => k.buka('jadual')}>Lihat penuh</button></div>
-        {kelasHariIni.length ? <ul className="jadual-hari-ini">{kelasHariIni.map(s => <li key={s.slot.id}>
+        {kelasHariIni.length ? <ul className="jadual-hari-ini">{kelasHariIni.map(s => <li key={s.slot.id} className="berwarna" style={warnaKelas(k.operasi.kelas, s.slot.tingkatan, s.slot.kelas)}>
           <span className="masa-hari">{s.slot.mula}<small>{s.slot.tamat}</small></span>
           <span><strong>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</strong><small>Pendidikan Islam</small></span>
           <span className={'cip ' + (s.cuti ? 'cuti' : s.rekod ? 'siap' : 'belum')}>{s.cuti ? 'Cuti' : s.rekod ? 'Dijana' : 'Belum dijana'}</span>

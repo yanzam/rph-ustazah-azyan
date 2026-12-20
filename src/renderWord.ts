@@ -588,12 +588,14 @@ export async function halamanDaripadaWord(fail: Fail): Promise<HTMLCanvasElement
   }
 
   const W = Math.round(lebarHalaman * S), H = Math.round(tinggiHalaman * S)
+  // Kanvas dipanjangkan jika RPH melebihi satu halaman, kemudian dikecilkan supaya muat satu halaman.
+  let tinggiKanvas = H
   const halaman: HTMLCanvasElement[] = []
   const halamanBaru = () => {
     const canvas = document.createElement('canvas')
-    canvas.width = W; canvas.height = H
+    canvas.width = W; canvas.height = tinggiKanvas
     const c = canvas.getContext('2d')!
-    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H)
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, tinggiKanvas)
     // Kepala: perenggan disusun dari jarak header; lukisan berlabuh pada perenggannya.
     let y = m.header * S
     const lebarTeks = (lebarHalaman - m.l - m.r) * S
@@ -618,21 +620,23 @@ export async function halamanDaripadaWord(fail: Fail): Promise<HTMLCanvasElement
   const js = susunJadual(jadual, k)
   const xJadual = jadual.jc === 'center' ? (W - js.lebar) / 2 : jadual.rtl ? (lebarHalaman - m.r) * S - js.lebar : m.l * S
   const atas = (jadual.atas ?? m.t) * S
-  const bawah = (tinggiHalaman - m.b) * S
+  let bawah = (tinggiHalaman - m.b) * S
   const kumpulan: [number, number][] = []
   for (let i = 0; i < js.tinggi.length;) {
     let akhir = i + 1
     for (const s of js.sel) if (s.baris >= i && s.baris < akhir && s.baris + s.rowspan > akhir) akhir = s.baris + s.rowspan
     kumpulan.push([i, akhir]); i = akhir
   }
+  const jarakKaki = 6 * 20 * S
+  const tinggiKaki = kakiLukisan.length ? Math.max(...kakiLukisan.map(l => l.h * S)) + jarakKaki : 0
+  const perlu = atas + js.tinggi.reduce((x, z) => x + z, 0) + tinggiKaki
+  if (perlu > bawah) { tinggiKanvas = Math.ceil(perlu + H - bawah); bawah = tinggiKanvas - m.b * S }
   let c = halamanBaru()
   let y = atas
   let mulaHalaman = 0
   const jumlah = (a: number, b: number) => js.tinggi.slice(a, b).reduce((x, z) => x + z, 0)
   const tutupHalaman = (hingga: number) => { lukisJadual(c, js, xJadual, atas, k, mulaHalaman, hingga); mulaHalaman = hingga }
   // Ruang untuk kotak tandatangan selepas jadual: kumpulan terakhir dibawa ke halaman baru bersamanya jika tidak muat.
-  const jarakKaki = 6 * 20 * S
-  const tinggiKaki = kakiLukisan.length ? Math.max(...kakiLukisan.map(l => l.h * S)) + jarakKaki : 0
   for (const [a, b] of kumpulan) {
     const tinggi = jumlah(a, b) + (b === js.tinggi.length ? tinggiKaki : 0)
     if (y + tinggi <= bawah) { y += jumlah(a, b); continue }
@@ -649,9 +653,20 @@ export async function halamanDaripadaWord(fail: Fail): Promise<HTMLCanvasElement
     const h = l.h * S, w = l.w * S
     const x = l.posH.align === 'center' ? (m.l * S) + ((lebarHalaman - m.l - m.r) * S - w) / 2 : m.l * S + l.posH.off * S
     // Seperti Word: di bahagian bawah halaman; terus selepas jadual jika jadual sampai ke situ.
-    let yy = Math.max(H - 1612 * S - h, y + jarakKaki)
-    if (yy + h > bawah) { c = halamanBaru(); yy = H - 1612 * S - h }
+    let yy = Math.max(tinggiKanvas - 1612 * S - h, y + jarakKaki)
+    if (yy + h > bawah) { c = halamanBaru(); yy = tinggiKanvas - 1612 * S - h }
     lukisBentuk(c, l, x, yy, k)
   }
-  return halaman
+  if (tinggiKanvas === H) return halaman
+  // Kecilkan secara berkadar ke saiz halaman sebenar, di tengah secara mendatar.
+  return halaman.map(besar => {
+    const canvas = document.createElement('canvas')
+    canvas.width = W; canvas.height = H
+    const g = canvas.getContext('2d')!
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H)
+    g.imageSmoothingQuality = 'high'
+    const w = W * H / tinggiKanvas
+    g.drawImage(besar, (W - w) / 2, 0, w, H)
+    return canvas
+  })
 }

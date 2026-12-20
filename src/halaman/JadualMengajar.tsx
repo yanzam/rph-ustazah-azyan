@@ -4,6 +4,7 @@ import { CalendarClock, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { Konteks } from '../Ruang.tsx'
 import { hariMelayu, type Kelas, type Operasi } from '../operasi.ts'
 import { tempoh } from '../jadual.ts'
+import { warnaKelas } from '../warnaKelas.ts'
 import { julatTarikh, mingguBagiTarikh, tarikhPeperiksaan } from '../minggu.ts'
 
 type Jenis = keyof Operasi
@@ -55,7 +56,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         <header><strong>{hariMelayu[h]}</strong><button className="btn-garis mini" disabled={!kelas.length} onClick={() => setBorang(awal('jadual', { hari: h, kelasId: kelas[0]?.id ?? '' }))}>+ Tambah</button></header>
         {jadual.filter(s => s.hari === h).sort((a, b) => a.mula.localeCompare(b.mula)).map(s => {
           const c = kelasBagi(s.kelasId)
-          return <button key={s.id} className="blok-slot" onClick={() => setBorang(awal('jadual', { id: s.id, hari: s.hari, kelasId: s.kelasId, mula: s.mula, tamat: s.tamat }))}>
+          return <button key={s.id} className="blok-slot" style={c ? warnaKelas(kelas, c.tingkatan, c.nama) : undefined} onClick={() => setBorang(awal('jadual', { id: s.id, hari: s.hari, kelasId: s.kelasId, mula: s.mula, tamat: s.tamat }))}>
             <small>{s.mula}–{s.tamat} · {tempoh(s.mula, s.tamat)} min</small><strong>Pendidikan Islam</strong><span>{c ? labelKelas(c.tingkatan, c.nama) : 'Kelas dipadam'}</span>
           </button>
         })}
@@ -79,7 +80,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
       <p className="redup kecil">Nama kelas dan bilangan murid dicetak pada ruang kehadiran RPH.</p>
       {!kelas.length && <p className="redup">Belum ada kelas.</p>}
       <ul className="senarai-baris">{kelas.map((c: Kelas) => <li key={c.id}>
-        <strong>{c.nama}</strong><span className="redup">Tingkatan {c.tingkatan}{c.murid ? ' · ' + c.murid + ' murid' : ''} · {jadual.filter(s => s.kelasId === c.id).length} waktu</span>
+        <strong className="nama-kelas" style={warnaKelas(kelas, c.tingkatan, c.nama)}><i className="titik-kelas" aria-hidden="true" />{c.nama}</strong><span className="redup">Tingkatan {c.tingkatan}{c.murid ? ' · ' + c.murid + ' murid' : ''} · {jadual.filter(s => s.kelasId === c.id).length} waktu</span>
         <button className="btn-garis kecil" onClick={() => setBorang(awal('kelas', { id: c.id, nama: c.nama, tingkatan: c.tingkatan, murid: c.murid ? String(c.murid) : '' }))}>Ubah</button>
         <button className="btn-x" aria-label={'Padam kelas ' + c.nama} title="Padam" disabled={sibuk} onClick={() => padam('kelas', c.id)}><X size={16} /></button>
       </li>)}</ul>
