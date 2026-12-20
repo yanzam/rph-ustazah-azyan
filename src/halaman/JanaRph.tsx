@@ -8,6 +8,8 @@ import { janaRph, type SlotJana } from '../jana.ts'
 import { kosong, labelKelas, type Rph } from '../rph.ts'
 import type { SpRpt } from '../rpt2027.ts'
 import { templatBagi } from '../wordTemplat.ts'
+import { posterMinggu, posterSelepasMinggu, tarikhPoster } from '../poster.ts'
+import { ButangPoster } from '../PratontonPoster.tsx'
 
 export type SlotMinggu = { slot: SlotJana; tarikh: string; hariPendek: string; rekod?: Rph; cuti: boolean; sp: SpRpt[]; peperiksaan?: TarikhPeperiksaan }
 
@@ -116,6 +118,13 @@ export function JanaRph({ k }: { k: Konteks }) {
     {ujianMinggu.map(p => <div key={p.kod} className="banner"><strong>{p.kod}:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' (tarikh cadangan RPT)' : ''}. RPH pada tarikh ini diisi dengan aktiviti peperiksaan. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah tarikh →</button></div>)}
     {(m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
     {m.cutiSebahagian && <div className="banner"><strong>Cuti umum:</strong> {namaCuti(m)} ({formatTarikh(tarikhCuti(m) ?? '')}). Slot pada hari ini tidak dijana.</div>}
+    {(() => {
+      const poster = [...posterMinggu(m, pep), ...[posterSelepasMinggu(m)].filter(p => !!p)]
+      return poster.length > 0 && <div className="poster-minggu">{poster.map(p => <div key={p.jenis + p.mula} className={'item-poster ' + p.jenis}>
+        <span><b>{p.jenis === 'ujian' ? 'Peperiksaan' : p.jenis === 'umum' ? 'Cuti umum' : 'Cuti sekolah'}</b>{p.tajuk}<small>{tarikhPoster(p)}</small></span>
+        <ButangPoster poster={p} />
+      </div>)}</div>
+    })()}
     {slotAktif.length > 0 && !bolehUpload && <div className="banner amaran" role="status"><strong>Upload sekaligus belum boleh.</strong> {[belumDijana ? belumDijana + ' slot belum dijana' : '', belumLengkap ? belumLengkap + ' RPH belum Lengkap' : ''].filter(Boolean).join(' dan ')}. Lengkapkan semua RPH minggu ini dahulu.</div>}
     {!senarai.length && <div className="banner kosong">Belum ada slot jadual mengajar. <button className="pautan" onClick={() => k.buka('jadual')}>Tetapkan jadual →</button></div>}
 

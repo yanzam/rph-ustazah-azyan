@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Konteks } from '../Ruang.tsx'
 import { mingguRpt } from '../rpt2027.ts'
+import { posterCutiPenggal, posterMinggu } from '../poster.ts'
+import { ButangPoster } from '../PratontonPoster.tsx'
 import { jenisMinggu, julatMinggu, julatTarikh, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from '../minggu.ts'
 
 export function Takwim({ k }: { k: Konteks }) {
@@ -18,7 +20,7 @@ export function Takwim({ k }: { k: Konteks }) {
           <button key={id} className={tapis === id ? 'aktif' : ''} onClick={() => setTapis(id)}>{label}</button>)}</div>
       </div>
       <ul className="senarai-takwim">{baris.map((m, i) => {
-        if (m.cuti) return <li key={i} className="cuti-penggal"><span className="cip cuti">Cuti penggal</span><strong>{m.nota}</strong></li>
+        if (m.cuti) { const p = posterCutiPenggal(m); return <li key={i} className="cuti-penggal"><span className="cip cuti">Cuti penggal</span><strong>{m.nota}</strong>{p && <ButangPoster poster={p} kecil />}</li> }
         const w = m as MingguSekolah
         const jenis = jenisMinggu(w, pep)
         const ujian = peperiksaanMinggu(w, pep)
@@ -30,6 +32,7 @@ export function Takwim({ k }: { k: Konteks }) {
             {w.cutiSebahagian && <small className="amaran-kecil">{namaCuti(w)} · {w.cutiSebahagian.replace(/^CUTI: /, '').split('):')[0]})</small>}
           </div>
           <span className={'cip ' + (jenis === 'cuti' ? 'cuti' : jenis === 'ujian' ? 'ujian' : jenis === 'pdp' ? 'siap' : 'neutral')}>{labelJenis(w, jenis)}</span>
+          {posterMinggu(w, pep).length > 0 && <span className="poster-takwim">{posterMinggu(w, pep).map(p => <ButangPoster key={p.jenis + p.mula} poster={p} kecil />)}</span>}
           {w.jenis !== 'cuti' && senaraiMinggu.includes(w) && <button className="pautan kecil" onClick={() => { k.setMinggu(w); k.buka('jana') }}>Jana →</button>}
         </li>
       })}</ul>
