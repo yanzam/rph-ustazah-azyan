@@ -59,7 +59,7 @@ function App() {
         <p className="subject">PENDIDIKAN ISLAM</p>
       </div></header>
       <img className="ilustrasi-masuk" src={gambarUstazah} alt="" width={460} height={717} decoding="async" fetchPriority="high" />
-      <h2>Jana RPH seminggu dalam beberapa minit</h2>
+      <p className="ucapan">Assalamualaikum,<span>Ustazah Comel</span></p>
       <form onSubmit={login}>
         <label htmlFor="pin">PIN enam digit</label>
         <div className="input">

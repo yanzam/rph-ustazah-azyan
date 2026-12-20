@@ -43,14 +43,17 @@ input, select, textarea { font: inherit; color: inherit; }
 .kumpulan-btn { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 /* ---------- Log masuk ---------- */
-.log-masuk { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; background: radial-gradient(circle at 20% 0%, #f9e1ee, #fff0 55%), radial-gradient(circle at 90% 100%, var(--pastel), #fff0 50%), var(--latar); }
+.log-masuk { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; background: url('./aset-rph/corak-bunga.svg') 0 0 / 220px 220px, radial-gradient(circle at 20% 0%, #f9e1ee, #fff0 55%), radial-gradient(circle at 90% 100%, var(--pastel), #fff0 50%), var(--latar); }
 .kad-masuk { background: #fff; border-radius: 1.6rem; padding: clamp(1.5rem, 6vw, 2.6rem); width: min(100%, 28rem); box-shadow: 0 18px 50px var(--bayang); text-align: center; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 1rem; }
-.brand h1 { margin: 0; font-size: clamp(1.3rem, 5vw, 1.7rem); font-weight: 700; color: var(--plum-gelap); letter-spacing: -.02em; }
+.brand h1 { margin: 0; font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.3rem, 5vw, 1.6rem); font-weight: 600; color: var(--plum-gelap); letter-spacing: .01em; line-height: 1.1; white-space: nowrap; }
 .brand .subject { margin: 0; color: var(--magenta); letter-spacing: .2em; font-weight: 650; font-size: .8rem; }
 .brand .logo { display: block; width: 3.6rem; height: 3.6rem; border-radius: 1.1rem; object-fit: cover; flex-shrink: 0; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--sempadan-2), 0 8px 18px var(--bayang); transform: rotate(-4deg); }
 .ilustrasi-masuk { display: block; height: 13rem; width: auto; margin: 1rem auto .4rem; filter: drop-shadow(0 10px 14px #6a599822); -webkit-mask-image: linear-gradient(#000 82%, #0000); mask-image: linear-gradient(#000 82%, #0000); }
 .kad-masuk h2 { font-size: 1.05rem; margin: 1rem 0; }
+.ucapan { margin: .6rem 0 1.1rem; font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 1.05rem; color: var(--redup); line-height: 1.15; }
+.ucapan span { display: block; font-family: 'Dancing Script', cursive; font-weight: 700; font-size: 2.1rem; color: var(--plum); }
+.kad-masuk { position: relative; }
 .kad-masuk form { text-align: left; }
 .kad-masuk label { font-weight: 600; font-size: .9rem; }
 .input { display: flex; border: 1px solid var(--sempadan-2); border-radius: .7rem; margin: .4rem 0 1rem; background: #fff; }
