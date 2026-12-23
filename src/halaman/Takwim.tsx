@@ -3,7 +3,7 @@ import type { Konteks } from '../Ruang.tsx'
 import { mingguRpt } from '../rpt2027.ts'
 import { posterCutiPenggal, posterMinggu } from '../poster.ts'
 import { ButangPoster } from '../PratontonPoster.tsx'
-import { jenisMinggu, julatMinggu, julatTarikh, labelJenis, mingguSemasa, cutiUmumMinggu, labelTarikhCuti, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from '../minggu.ts'
+import { agihanSpT1, jenisMinggu, julatMinggu, julatTarikh, labelJenis, mingguSemasa, cutiUmumMinggu, labelTarikhCuti, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from '../minggu.ts'
 
 export function Takwim({ k }: { k: Konteks }) {
   const [tapis, setTapis] = useState<'semua' | 'cuti' | 'ujian'>('semua')
@@ -27,7 +27,7 @@ export function Takwim({ k }: { k: Konteks }) {
         return <li key={i} className={w === semasa ? 'semasa' : ''}>
           <div className="tarikh-takwim"><b>Minggu {w.minggu}</b><small>{julatMinggu(w)}</small></div>
           <div className="isi-takwim">
-            <strong>{ujian.length ? ujian.map(p => p.nama).join(' · ') : w.jenis === 'pdp' ? (w.sp?.length ?? 0) + ' SP dirancang' : w.jenis === 'ujian' ? 'Tiada SP dirancang (peperiksaan dialih ke tarikh lain)' : w.nota?.split('\n')[0]}</strong>
+            <strong>{ujian.length ? ujian.map(p => p.nama).join(' · ') : (agihanSpT1(pep).get(w.minggu)?.length ?? 0) > 0 ? agihanSpT1(pep).get(w.minggu)!.length + ' SP dirancang' : w.jenis === 'pdp' ? 'Tiada SP dirancang' : w.jenis === 'ujian' ? 'Tiada SP dirancang (peperiksaan dialih ke tarikh lain)' : w.nota?.split('\n')[0]}</strong>
             {ujian.map(p => <small key={p.kod} className="redup">{p.kod}: {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' · cadangan RPT' : ''}</small>)}
             {(k.operasi.program ?? []).filter(p => p.mula <= w.tamat && w.mula <= p.tamat).map(p => <small key={p.id} className="program-kecil">Program: {p.nama} · {julatTarikh(p.mula, p.tamat)}</small>)}
             {cutiUmumMinggu(w).map(c => <small key={c.tarikh} className="amaran-kecil">{c.nama} · {labelTarikhCuti(c.tarikh)}</small>)}

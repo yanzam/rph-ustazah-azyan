@@ -48,15 +48,25 @@ test('RPT Tingkatan 4 berganjak apabila tarikh peperiksaan berubah', () => {
   assert.equal(di(panjang, 44).pelajaran.length, 4)
 })
 
-test('RPT Tingkatan 1 berganjak ikut tarikh peperiksaan', async () => {
-  const { agihanSpT1, tarikhPeperiksaan: tp, senaraiMinggu } = await import('../src/minggu.ts')
+test('RPT Tingkatan 1: 3 SP seminggu ikut RPT rasmi dan berganjak ikut peperiksaan', async () => {
+  const { agihanSpT1, nilaiSivikT1, tarikhPeperiksaan: tp } = await import('../src/minggu.ts')
+  const { rptT1 } = await import('../src/rptT1.ts')
+  const { spRpt } = await import('../src/rpt2027.ts')
+  assert.equal(rptT1.length, 39)
+  for (const w of rptT1) {
+    assert.equal(w.sp.length, 3)
+    assert.ok(w.sp[0].startsWith('1.') && w.sp[2].startsWith('7.'))
+    assert.ok(w.sp.every(k => spRpt[k]), w.sp.join())
+  }
   const asal = agihanSpT1(tp())
-  // tarikh cadangan: sama seperti RPT asal
-  for (const w of senaraiMinggu) assert.deepEqual(asal.get(w.minggu) ?? [], w.sp ?? [])
+  assert.ok([...asal.values()].every(sp => sp.length === 3), 'tiada minggu lebih 3 SP')
+  for (const m of [1, 6, 17, 19, 38]) assert.equal(asal.get(m), undefined, 'minggu ' + m)
+  assert.deepEqual(asal.get(2), ['1.1.1', '2.1.1', '7.1.1'])
+  assert.equal(nilaiSivikT1(tp()).get(2), 'BERTANGGUNGJAWAB')
   const baru = agihanSpT1(tp([{ id: 'u', kod: 'UPSA', mula: '2027-05-12', tamat: '2027-05-12' }]))
   assert.equal(baru.get(18), undefined)
-  assert.deepEqual(baru.get(17), senaraiMinggu.find(w => w.minggu === 18).sp)
-  assert.deepEqual(baru.get(20), senaraiMinggu.find(w => w.minggu === 20).sp)
+  assert.deepEqual(baru.get(17), asal.get(18))
+  assert.deepEqual(baru.get(20), asal.get(20))
 })
 
 test('RPT bercetak: lajur lengkap bagi T1 dan T4', async () => {

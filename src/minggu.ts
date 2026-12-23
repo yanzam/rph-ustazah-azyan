@@ -1,4 +1,5 @@
 import { mingguRpt, spRpt, type MingguRpt, type SpRpt } from './rpt2027.ts'
+import { rptT1 } from './rptT1.ts'
 
 export type MingguSekolah = MingguRpt & { minggu: number; mula: string; tamat: string }
 /** Minggu persekolahan 2027 (Kumpulan B, Isnin–Jumaat) mengikut RPT. */
@@ -91,21 +92,32 @@ export function namaCuti(m: MingguSekolah): string {
  * digunakan, dan baki digabung pada minggu terakhir. Kunci: nombor minggu.
  */
 const cacheAgihan = new Map<string, Map<number, string[]>>()
+const cacheNilai = new Map<string, Map<number, string>>()
 export function agihanSpT1(pep: TarikhPeperiksaan[] = tarikhPeperiksaan()): Map<number, string[]> {
   const kunci = pep.map(p => p.kod + p.mula + p.tamat).join('|')
   const ada = cacheAgihan.get(kunci)
   if (ada) return ada
-  const urutan = senaraiMinggu.filter(w => w.sp?.length).map(w => w.sp!)
+  // Pemilihan SP seminggu mengikut RPT Tingkatan 1 rasmi (3 SP: al-Quran, satu bidang lain, Jawi).
+  const urutan = rptT1.map(w => w.sp)
   const pdp = senaraiMinggu.filter(w => jenisMinggu(w, pep) === 'pdp')
   const lebih = senaraiMinggu.filter(w => jenisMinggu(w, pep) === 'pengukuhan')
   const sasaran = [...pdp, ...lebih.slice(0, Math.max(0, urutan.length - pdp.length))]
   const hasil = new Map<number, string[]>()
+  const nilai = new Map<number, string>()
   urutan.forEach((sp, i) => {
     const w = sasaran[Math.min(i, sasaran.length - 1)]
-    if (w) hasil.set(w.minggu, [...(hasil.get(w.minggu) ?? []), ...sp.filter(k => !(hasil.get(w.minggu) ?? []).includes(k))])
+    if (!w) return
+    hasil.set(w.minggu, [...(hasil.get(w.minggu) ?? []), ...sp.filter(k => !(hasil.get(w.minggu) ?? []).includes(k))])
+    if (rptT1[i].nilai && !nilai.has(w.minggu)) nilai.set(w.minggu, rptT1[i].nilai)
   })
   cacheAgihan.set(kunci, hasil)
+  cacheNilai.set(kunci, nilai)
   return hasil
+}
+/** Nilai Minggu Sivik RPT Tingkatan 1 yang bermula pada minggu itu (selaras dengan agihan SP). */
+export function nilaiSivikT1(pep: TarikhPeperiksaan[] = tarikhPeperiksaan()): Map<number, string> {
+  agihanSpT1(pep)
+  return cacheNilai.get(pep.map(p => p.kod + p.mula + p.tamat).join('|'))!
 }
 /** SP RPT Tingkatan 1 bagi minggu ini, selaras dengan tarikh peperiksaan. */
 export function spMinggu(m: MingguSekolah | undefined, pep?: TarikhPeperiksaan[]): SpRpt[] {

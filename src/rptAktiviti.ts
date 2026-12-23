@@ -2,7 +2,7 @@ import { aktivitiTingkatan, pelajaranTemplat, type PelajaranTemplat } from './pe
 import { pilihanTemplat } from './pilihanTemplat.ts'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { rptT4, type PelajaranRptT4 } from './rptT4.ts'
-import { agihanSpT1, cutiUmumMinggu, jenisMinggu, peperiksaanMinggu, senaraiMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
+import { agihanSpT1, nilaiSivikT1, cutiUmumMinggu, jenisMinggu, peperiksaanMinggu, senaraiMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
 
 /** Kumpulan aktiviti templat RPH Tingkatan 4 (INDUKSI, LANGKAH 1, LANGKAH 2, AMALI DAN HAFAZAN, PENUTUP). */
 function kumpul(senarai: string[]): Record<string, string[]> {
@@ -147,6 +147,7 @@ function rptAsas(tingkatan: string, pep: TarikhPeperiksaan[]): BarisRpt[] {
     }),
   }))
   const agihan = agihanSpT1(pep)
+  const nilai = nilaiSivikT1(pep)
   const sasaran = new Set(agihan.keys())
   return senaraiMinggu.map((w, i) => {
     const sp = (agihan.get(w.minggu) ?? []).map(k => spRpt[k]).filter(Boolean)
@@ -156,7 +157,7 @@ function rptAsas(tingkatan: string, pep: TarikhPeperiksaan[]): BarisRpt[] {
         tajuk: [s.bidang, s.tajuk], sk: s.subbidangKod + ' ' + s.subbidang, sp: [s.kod + ' ' + s.tajuk],
         objektif: [OBJ, ...nombor(s.objektif.map(o => o.replace(/^[ivx]+\.\s*/, '').split('\n')[0].trim()))],
         aktiviti: nombor(cadanganAktivitiT1(s, i).map(a => a.teks)),
-        catatan: s.catatan.split('\n').filter(Boolean),
+        catatan: [...(nilai.get(w.minggu) ? ['ميڠݢو سيۏيق: ' + nilai.get(w.minggu)] : []), ...s.catatan.split('\n').filter(Boolean)],
       })),
     }
   })
