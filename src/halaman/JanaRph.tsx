@@ -133,6 +133,7 @@ export function JanaRph({ k }: { k: Konteks }) {
 
     <div className="baris-alat">
       <span>{belum.length ? <><span className="titik-oren" /> Belum dijana <b className="bilangan">{belum.length}</b></> : 'Semua RPH minggu ini telah dijana.'}</span>
+      {belum.length > 0 && <button className="btn-utama kecil" disabled={sibuk} title="Jana semua slot yang belum dijana minggu ini" onClick={() => jana(belum)}><Sparkles size={15} />{sibuk ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>}
       <label className="suis"><input type="checkbox" checked={paparSp} onChange={e => setPaparSp(e.target.checked)} /><span />Papar SK/SP</label>
     </div>
 

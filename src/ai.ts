@@ -1,8 +1,8 @@
 import type { Medan, Rph } from './rph.ts'
 
 /** Elemen RPH yang dipilih AI daripada senarai pilihan templat. */
-export const elemenAi = ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai'] as const satisfies readonly Medan[]
-export type HasilAi = { kriteria: string[]; aktiviti: string[] } & Partial<Record<(typeof elemenAi)[number], string[]>>
+export const elemenAi = ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai', 'rujukan'] as const satisfies readonly Medan[]
+export type HasilAi = { kriteria: string[]; aktiviti: string[]; tp?: string } & Partial<Record<(typeof elemenAi)[number], string[]>>
 
 /**
  * Data yang dihantar kepada Gemini (pendekatan hibrid): kurikulum daripada RPT/templat dan senarai aktiviti serta
@@ -32,5 +32,6 @@ export function gunaHasilAi(r: Rph, hasil: HasilAi, pilihan: Record<string, stri
     const nilai = [...new Set((hasil[m] ?? []).map(v => v.trim()).filter(v => sah.has(v)))]
     if (nilai.length) baru[m] = nilai.join('، ')
   }
+  if (hasil.tp && /^[1-6]$/.test(hasil.tp)) baru.tp = hasil.tp
   return baru
 }

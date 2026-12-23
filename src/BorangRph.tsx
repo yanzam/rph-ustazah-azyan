@@ -11,6 +11,8 @@ import { ChipPilihan, SenaraiBaris } from './SenaraiBaris.tsx'
 import { hariKhas, mingguBagiTarikh, namaHari, hariDalamMinggu, spMinggu, tarikhPeperiksaan } from './minggu.ts'
 import { slotPadaTarikh, tempoh } from './jadual.ts'
 import { slotRph } from './operasi.ts'
+import { kurikulumRpt } from './rphRpt.ts'
+import { slotMinggu, TEMPAT_LALAI } from './halaman/JanaRph.tsx'
 
 const semuaSp = Object.values(spRpt)
 const bidangLatin = ['Al-Quran', 'Hadis', 'Akidah', 'Fikah', 'Sirah', 'Akhlak']
@@ -146,18 +148,28 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     setPilihObjektif(new Set()); setPilihKriteria(new Set())
   }
 
+  /** Kurikulum RPT bagi RPH ini: SP slot ini (T1) atau pelajaran RPT minggu ini dibahagi antara slot kelas (T4). */
+  function kurikulumSlot() {
+    const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
+    const senarai = minggu ? slotMinggu(k, minggu) : []
+    const ini = senarai.find(s => s.slot.id === r.slotId && s.tarikh === r.tarikh)
+    const kelas = ini ? senarai.filter(s => s.slot.kelas === ini.slot.kelas && s.slot.tingkatan === ini.slot.tingkatan && !s.cuti && !s.peperiksaan && !s.program) : []
+    return kurikulumRpt(r.tingkatan, minggu, pep, ini?.sp, ini ? kelas.indexOf(ini) : 0, ini ? kelas.length : 1)
+  }
+
   /**
-   * Jana dengan AI (hanya apabila butang ditekan). Hibrid: SK/SP/objektif kekal daripada RPT; jika Tingkatan 1 belum
-   * pilih SP, SP minggu ini daripada RPT diisi dahulu. Gemini menyusun kriteria, aktiviti (daripada senarai templat)
-   * dan elemen (daripada pilihan templat). Hasil boleh dibatalkan atau diubah secara manual.
+   * Jana satu RPH dengan AI (hanya apabila butang ditekan). Hibrid: bidang, topik, SK, SP dan objektif diambil
+   * daripada RPT minggu ini (jika SP belum dipilih; pilihan manual dikekalkan). Gemini menyusun kriteria, aktiviti
+   * (daripada senarai templat), elemen RPH, rujukan dan TP (daripada pilihan templat). Boleh dibatalkan atau diubah.
    */
   async function janaDenganAi() {
     setRalat('')
+    if (!r.tingkatan) { setRalat('Pilih tingkatan (atau slot jadual) dahulu.'); return }
     let asas = r
-    if (r.tingkatan === '1' && !kodDipilih.size && spCadangan.length) asas = { ...r, ...isiDaripadaSp(spCadangan) }
-    if (!asas.tingkatan) { setRalat('Pilih tingkatan dahulu.'); return }
+    if (!r.sp.trim()) { const kur = kurikulumSlot(); if (kur) asas = { ...r, ...kur } }
+    if (!asas.tempat.trim()) asas = { ...asas, tempat: TEMPAT_LALAI }
     if (!asas.sp.trim() || !asas.objektif.trim()) {
-      setRalat(asas.tingkatan === '1' ? 'Pilih SP daripada RPT dahulu.' : 'Pilih pelajaran dan tanda SP / objektif daripada template dahulu.')
+      setRalat(['1', '4'].includes(r.tingkatan) ? 'Tiada SP dalam RPT bagi slot ini (cuti, orientasi atau peperiksaan). Pilih SP secara manual dahulu.' : 'Tiada RPT bagi Tingkatan ' + r.tingkatan + '. Pilih pelajaran dan SP / objektif dahulu.')
       return
     }
     setJanaAi(true)
@@ -166,7 +178,8 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
       if (!hasil.ai) throw new Error('Tiada hasil daripada AI.')
       setSebelumAi(r)
       setR(gunaHasilAi(asas, hasil.ai, pilihanTemplat))
-      k.maklum('Kriteria, aktiviti dan elemen dijana dengan AI. Semak dan ubah jika perlu.')
+      if (asas.tingkatan !== '1') setPelNo(cariPelajaran(asas.tingkatan, asas.sk, asas.tajuk)?.no)
+      k.maklum('RPH dijana dengan AI berdasarkan RPT. Semak dan ubah jika perlu, kemudian simpan.')
     } catch (error) {
       setRalat(error instanceof Error ? error.message : 'Jana AI gagal.')
     } finally { setJanaAi(false) }
@@ -198,6 +211,11 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
       </header>
 
       <div className="isi-borang">
+        <div className="bar-ai">
+          <button type="button" className="btn-ai" disabled={janaAi} onClick={() => void janaDenganAi()}><Sparkles size={16} />{janaAi ? 'AI sedang menjana… (sehingga 2 minit)' : 'Jana RPH dengan AI'}</button>
+          {sebelumAi && !janaAi && <button type="button" className="btn-garis kecil" onClick={() => { setR(sebelumAi); setSebelumAi(undefined) }}><Undo2 size={15} />Batal hasil AI</button>}
+          <small className="redup">Jana satu RPH lengkap: bidang, topik, SK, SP dan objektif diambil daripada RPT minggu ini (SP yang sudah dipilih dikekalkan). Gemini (free tier) menyusun kriteria, aktiviti, elemen, rujukan dan TP. Semua medan boleh diubah selepas itu.</small>
+        </div>
         <fieldset><legend>Maklumat kelas</legend>
           <div className="grid-medan">
             <Medan label="Tarikh"><input type="date" required value={r.tarikh} onChange={e => ubah('tarikh', e.target.value)} /></Medan>
@@ -266,11 +284,6 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
         </fieldset>
 
         <fieldset><legend>Kandungan pengajaran</legend>
-          <div className="bar-ai">
-            <button type="button" className="btn-ai" disabled={janaAi} onClick={() => void janaDenganAi()}><Sparkles size={16} />{janaAi ? 'AI sedang menjana…' : 'Jana dengan AI'}</button>
-            {sebelumAi && !janaAi && <button type="button" className="btn-garis kecil" onClick={() => { setR(sebelumAi); setSebelumAi(undefined) }}><Undo2 size={15} />Batal hasil AI</button>}
-            <small className="redup">Gemini (free tier) menyusun kriteria, aktiviti dan elemen berdasarkan SK/SP/objektif daripada RPT. SK, SP dan objektif tidak diubah.</small>
-          </div>
           <p className="redup">Satu baris = satu item dalam jadual RPH. Tanda kotak untuk memadam beberapa item sekali gus, atau tekan × untuk padam satu. Menanda objektif turut menanda kriteria kejayaannya.</p>
           <div className="grid-medan">
             <Kumpulan label={medan.objektif} lebar><SenaraiBaris label="Objektif" nilai={r.objektif} ubah={ubahObjektif} pilihan={pilihObjektif} setPilihan={tandaObjektif} padamDipilih={padamObjektif} /></Kumpulan>

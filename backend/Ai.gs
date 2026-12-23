@@ -61,11 +61,12 @@ function janaAi_(body, store) {
   };
   if (!data.tingkatan || !data.sp || !data.objektif) return { error: 'SP dan objektif daripada RPT perlu diisi dahulu.' };
   const pilihan = {};
-  ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai'].forEach(m => { pilihan[m] = senaraiAi_((d.pilihan || {})[m], 40, 120); });
+  ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai', 'rujukan'].forEach(m => { pilihan[m] = senaraiAi_((d.pilihan || {})[m], 40, 120); });
 
   const sifat = { kriteria: { type: 'array', items: { type: 'string' } }, aktiviti: { type: 'array', items: { type: 'string' } } };
   // Tanpa enum (senarai Jawi panjang melambatkan Gemini); pilihan ditapis semula selepas jawapan diterima.
   Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: { type: 'string' } }; });
+  sifat.tp = { type: 'string', enum: ['1', '2', '3', '4', '5', '6'] };
   const skema = { type: 'object', properties: sifat, required: Object.keys(sifat) };
 
   const arahan = [
@@ -76,7 +77,8 @@ function janaAi_(body, store) {
     'aktiviti: 5 hingga 8 baris mengikut turutan Induksi, Langkah 1, Langkah 2 (dan Amali/Hafazan jika sesuai), Penutup.',
     'Setiap baris aktiviti MESTI diambil daripada SENARAI AKTIVITI TEMPLAT; boleh disesuaikan sedikit dengan menyebut tajuk atau bahan pelajaran ini, tetapi jangan reka aktiviti baharu. Jangan letak nombor atau tanda "-" di depan.',
     'Pastikan aktiviti munasabah untuk tempoh ' + (data.minit || 60) + ' minit.',
-    'peta, aras, kbat, pentaksiran, pak21, emk, bbm, nilai: pilih 1 hingga 3 nilai paling sesuai bagi setiap satu, HANYA daripada senarai pilihan yang diberi.',
+    'peta, aras, kbat, pentaksiran, pak21, emk, bbm, nilai, rujukan: pilih 1 hingga 3 nilai paling sesuai bagi setiap satu, HANYA daripada senarai pilihan yang diberi.',
+    'tp: tahap penguasaan sasaran (1 hingga 6) yang sepadan dengan aras objektif pelajaran ini.',
     '',
     'DATA KURIKULUM (daripada RPT / templat RPH):',
     'Tingkatan: ' + data.tingkatan,
@@ -123,6 +125,7 @@ function janaAi_(body, store) {
         if (!hasil || typeof hasil !== 'object') { akhir = 'baca:' + (sebab || 'format'); break; }
         const ai = { kriteria: senaraiAi_(hasil.kriteria, 12, 400), aktiviti: senaraiAi_(hasil.aktiviti, 12, 400) };
         Object.keys(pilihan).forEach(m => { ai[m] = senaraiAi_(hasil[m], 5, 120).filter(v => !pilihan[m].length || pilihan[m].indexOf(v) >= 0); });
+        if (/^[1-6]$/.test(String(hasil.tp))) ai.tp = String(hasil.tp);
         return { ai, model, kiraan: k.kiraan + 1, had: HAD_AI_HARIAN_ };
       }
       if (kod === 401 || kod === 403) return { error: 'Kunci Gemini API ditolak. Semak kunci dalam Tetapan.' };

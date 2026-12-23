@@ -45,7 +45,7 @@ test('Backend janaAi_: hibrid, had dan model sandaran', () => {
   const h = urusAi_({ action: 'ai.jana', data }, store)
   assert.equal(h.model, 'gemini-flash-latest')
   assert.equal(JSON.parse(panggilan[0].opt.payload).generationConfig.thinkingConfig.thinkingBudget, 0)
-  assert.ok(!JSON.stringify(JSON.parse(panggilan[0].opt.payload).generationConfig.responseJsonSchema).includes('enum'))
+  assert.ok(!JSON.stringify(JSON.parse(panggilan[0].opt.payload).generationConfig.responseJsonSchema.properties.peta).includes('enum'))
   assert.deepEqual(h.ai.peta, ['بولتن'])
   assert.equal(panggilan[0].opt.headers['x-goog-api-key'], 'k'.repeat(39))
   assert.ok(!panggilan[0].url.includes('key='), 'kunci tidak dalam URL')
@@ -86,4 +86,26 @@ test('Backend ai.kunci: terima format kunci baharu dan uji dengan Google', () =>
   status = 400
   assert.match(urusAi_({ action: 'ai.kunci', kunci: 'AIza' + 'y'.repeat(35) }, store).error, /ditolak/)
   assert.equal(prop.get('GEMINI_KEY'), 'AIza' + 'x'.repeat(35))
+})
+
+test('kurikulumRpt: RPH diisi daripada RPT (T1 ikut slot, T4 dibahagi antara slot kelas)', async () => {
+  const { kurikulumRpt, bahagian } = await import('../src/rphRpt.ts')
+  const { senaraiMinggu, tarikhPeperiksaan, spMinggu } = await import('../src/minggu.ts')
+  const pep = tarikhPeperiksaan()
+  const w = n => senaraiMinggu.find(m => m.minggu === n)
+  const t1 = kurikulumRpt('1', w(2), pep)
+  assert.deepEqual(t1.sp.split('\n').map(l => l.split(' ')[0]), ['1.1.1', '2.1.1', '7.1.1'])
+  assert.ok(t1.kriteria.split('\n').every(l => l.startsWith('داڤت')))
+  assert.equal(kurikulumRpt('1', w(2), pep, [spMinggu(w(2), pep)[1]]).sp.split(' ')[0], '2.1.1')
+  const a = kurikulumRpt('4', w(3), pep, [], 0, 2), b = kurikulumRpt('4', w(3), pep, [], 1, 2)
+  assert.ok(a.sp && b.sp && a.sp !== b.sp && a.objektif && a.sk)
+  assert.equal(kurikulumRpt('4', w(6), pep), undefined)
+  assert.equal(kurikulumRpt('2', w(3), pep), undefined)
+  assert.deepEqual(bahagian([1, 2, 3, 4], 1, 2), [3, 4])
+  assert.deepEqual(bahagian([1], 1, 3), [1])
+})
+
+test('Backend janaAi_: rujukan dan TP', () => {
+  const kod = readFileSync(new URL('../backend/Ai.gs', import.meta.url), 'utf8')
+  assert.ok(kod.includes("'nilai', 'rujukan']") && kod.includes("sifat.tp ="))
 })
