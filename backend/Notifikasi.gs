@@ -212,6 +212,17 @@ function jadualNoti_(store) {
   cache.put('noti:jadual', JSON.stringify(slot), 3600);
   return slot;
 }
+/** Program sekolah (julat tarikh): hari ini tiada peringatan RPH. */
+function programNoti_(store) {
+  const cache = CacheService.getScriptCache();
+  const simpan = cache.get('noti:program');
+  if (simpan) return JSON.parse(simpan);
+  const sheet = SpreadsheetApp.openById(store.getProperty('SPREADSHEET_ID')).getSheetByName('Program_Sekolah');
+  const n = sheet ? sheet.getLastRow() - 1 : 0;
+  const program = n > 0 ? sheet.getRange(2, 2, n, 1).getValues().map(r => JSON.parse(r[0])).map(p => ({ mula: p.mula, tamat: p.tamat })) : [];
+  cache.put('noti:program', JSON.stringify(program), 3600);
+  return program;
+}
 function rekodNoti_(store) {
   const sheet = SpreadsheetApp.openById(store.getProperty('SPREADSHEET_ID')).getSheetByName('Rekod_RPH');
   const n = sheet ? sheet.getLastRow() - 1 : 0;
@@ -289,6 +300,8 @@ function semakNotifikasi() {
   if (masa < '06:00' || masa > '22:00') return;
   let hariSekolah = [];
   try { hariSekolah = JSON.parse(store.getProperty('NOTI_HARI_SEKOLAH') || '[]'); } catch (e) { hariSekolah = []; }
+  const program = programNoti_(store);
+  hariSekolah = hariSekolah.filter(t => !program.some(p => p.mula <= t && t <= p.tamat));
   let rekodHantar;
   try { rekodHantar = JSON.parse(store.getProperty('NOTI_DIHANTAR') || '{}'); } catch (e) { rekodHantar = {}; }
   const dihantar = rekodHantar.tarikh === tarikh ? rekodHantar.kunci : [];

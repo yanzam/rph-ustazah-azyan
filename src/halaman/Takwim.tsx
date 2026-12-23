@@ -29,6 +29,7 @@ export function Takwim({ k }: { k: Konteks }) {
           <div className="isi-takwim">
             <strong>{ujian.length ? ujian.map(p => p.nama).join(' · ') : w.jenis === 'pdp' ? (w.sp?.length ?? 0) + ' SP dirancang' : w.jenis === 'ujian' ? 'Tiada SP dirancang (peperiksaan dialih ke tarikh lain)' : w.nota?.split('\n')[0]}</strong>
             {ujian.map(p => <small key={p.kod} className="redup">{p.kod}: {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' · cadangan RPT' : ''}</small>)}
+            {(k.operasi.program ?? []).filter(p => p.mula <= w.tamat && w.mula <= p.tamat).map(p => <small key={p.id} className="program-kecil">Program: {p.nama} · {julatTarikh(p.mula, p.tamat)}</small>)}
             {w.cutiSebahagian && <small className="amaran-kecil">{namaCuti(w)} · {w.cutiSebahagian.replace(/^CUTI: /, '').split('):')[0]})</small>}
           </div>
           <span className={'cip ' + (jenis === 'cuti' ? 'cuti' : jenis === 'ujian' ? 'ujian' : jenis === 'pdp' ? 'siap' : 'neutral')}>{labelJenis(w, jenis)}</span>

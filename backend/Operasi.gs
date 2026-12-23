@@ -1,5 +1,5 @@
 ﻿const TEMPAT_ASAL_RPH = ['Kelas', 'Surau', 'Makmal Komputer', 'Bilik Pendidikan Islam', 'Dewan', 'Pusat Sumber', 'Padang', 'Lain-lain'];
-const HELAIAN_OPERASI_RPH = { kelas: 'Senarai_Kelas', tempat: 'Senarai_Tempat', jadual: 'Jadual_Waktu', peperiksaan: 'Tarikh_Peperiksaan' };
+const HELAIAN_OPERASI_RPH = { kelas: 'Senarai_Kelas', tempat: 'Senarai_Tempat', jadual: 'Jadual_Waktu', peperiksaan: 'Tarikh_Peperiksaan', program: 'Program_Sekolah' };
 const PEPERIKSAAN_RPH = ['UPSA', 'UASA'];
 
 function urusOperasiRph_(body, store) {
@@ -10,7 +10,7 @@ function urusOperasiRph_(body, store) {
   const data = {};
   for (const [key, name] of Object.entries(HELAIAN_OPERASI_RPH)) {
     let sheet = book.getSheetByName(name);
-    if (!sheet && key === 'peperiksaan') {
+    if (!sheet && (key === 'peperiksaan' || key === 'program')) {
       sheet = book.insertSheet(name);
       sheet.getRange(1, 1, 1, 3).setValues([['id', 'data', 'dikemasKini']]);
     }
@@ -49,6 +49,13 @@ function urusOperasiRph_(body, store) {
         slot.mula < item.tamat && item.mula < slot.tamat);
       if (overlap) return { error: 'Waktu bertindih dengan slot ' + overlap.mula + '–' + overlap.tamat + '.' };
       seterusnya = { hari: item.hari, kelasId: item.kelasId, mula: item.mula, tamat: item.tamat, mataPelajaran: 'Pendidikan Islam' };
+    } else if (jenis === 'program') {
+      const nama = typeof item.nama === 'string' ? item.nama.trim() : '';
+      if (!nama || nama.length > 100) return { error: 'Masukkan nama program antara 1 hingga 100 aksara.' };
+      const sah = t => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && new Date(t + 'T00:00:00Z').toISOString().slice(0, 10) === t;
+      if (!sah(item.mula) || !sah(item.tamat)) return { error: 'Masukkan tarikh program yang sah.' };
+      if (item.mula > item.tamat) return { error: 'Tarikh tamat mesti pada atau selepas tarikh mula.' };
+      seterusnya = { nama, mula: item.mula, tamat: item.tamat };
     } else if (jenis === 'peperiksaan') {
       if (!PEPERIKSAAN_RPH.includes(item.kod)) return { error: 'Jenis peperiksaan tidak sah.' };
       const sah = t => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && new Date(t + 'T00:00:00Z').toISOString().slice(0, 10) === t;

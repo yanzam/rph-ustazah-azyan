@@ -36,7 +36,7 @@ function doPost(event) {
         return reply_({ ok: true });
       }
       if (['operasi.senarai', 'operasi.simpan', 'operasi.padam'].includes(body.action)) {
-        if (body.action !== 'operasi.senarai') cache.remove('noti:jadual');
+        if (body.action !== 'operasi.senarai') { cache.remove('noti:jadual'); cache.remove('noti:program'); }
         return reply_(urusOperasiRph_(body, store));
       }
       if (['noti.kunci', 'noti.langgan', 'noti.status', 'noti.uji', 'noti.henti'].includes(body.action)) return reply_(urusNotifikasi_(body, store));

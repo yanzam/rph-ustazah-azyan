@@ -457,3 +457,34 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .senarai-takwim li.cuti-penggal .btn-poster { margin-left: auto; }
 .panel-poster { display: flex; flex-direction: column; align-items: center; }
 .gambar-poster { width: min(100%, 30rem); height: auto; border-radius: 1rem; box-shadow: 0 20px 50px #0005; margin-top: .5rem; }
+
+/* Program sekolah */
+.cip.program { background: #fff1d6; color: #8a5a00; }
+.kad-slot.program { opacity: .85; border-style: dashed; }
+.program-kecil { color: #8a5a00; display: block; }
+
+/* RPT di Utama */
+.kad-rpt { display: grid; gap: .8rem; }
+.kepala-rpt { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; text-align: center; padding-bottom: .8rem; border-bottom: 1px dashed var(--sempadan-2); }
+.kepala-rpt h3 { margin: .15rem 0; font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 1.25rem; color: var(--plum-gelap); }
+.kepala-rpt .kad-label { justify-content: center; }
+.kepala-rpt .logo-kpm { height: 3.4rem; width: auto; }
+.kepala-rpt .logo-sekolah { height: 3.6rem; width: auto; }
+.cari-rpt { display: flex; align-items: center; gap: .5rem; padding: .2rem .4rem .2rem .8rem; border: 1px solid var(--sempadan-2); border-radius: .9rem; background: #fff; color: var(--redup); }
+.cari-rpt input { flex: 1; border: 0; outline: 0; background: transparent; padding: .55rem 0; font: inherit; min-width: 0; }
+.cari-rpt:focus-within { border-color: var(--plum); box-shadow: 0 0 0 3px var(--pastel); }
+.senarai-rpt { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; max-height: 32rem; overflow-y: auto; }
+.senarai-rpt > li { display: grid; grid-template-columns: 9rem 1fr auto; gap: .8rem; align-items: start; padding: .7rem .8rem; border: 1px solid var(--sempadan); border-radius: .9rem; background: #fff; }
+.senarai-rpt > li.semasa { background: var(--lembut); border-color: var(--sempadan-2); }
+.minggu-rpt { display: grid; gap: .2rem; justify-items: start; }
+.minggu-rpt small { color: var(--redup); font-size: .75rem; }
+.isi-rpt ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.isi-rpt li { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: baseline; }
+.isi-rpt li small { grid-column: 2; color: var(--redup); font-size: .8rem; }
+.isi-rpt [dir=rtl] { text-align: right; font-family: 'Noto Naskh Arabic', serif; }
+.kod-sp { font-weight: 700; color: var(--plum-gelap); font-size: .8rem; background: var(--pastel); border-radius: .4rem; padding: .05rem .4rem; }
+@media (max-width: 640px) {
+  .senarai-rpt > li { grid-template-columns: 1fr; }
+  .kepala-rpt .logo-kpm { height: 2.4rem; } .kepala-rpt .logo-sekolah { height: 2.6rem; }
+  .kepala-rpt h3 { font-size: 1.05rem; }
+}

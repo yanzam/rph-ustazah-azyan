@@ -58,7 +58,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const barisAda = (kunci: 'sp' | 'objektif', teks: string) => r[kunci].split('\n').map(l => l.trim()).includes(teks.trim())
   const aktivitiTemplat = aktivitiBagi(r.tingkatan)
   /** Hari khas (orientasi, peperiksaan, ujian, program sekolah): SK dan SP tidak wajib untuk Lengkap. */
-  const khas = hariKhas(r.tarikh, tarikhPeperiksaan(k.operasi.peperiksaan)) || (topikLainTemplat[r.tingkatan] ?? []).includes(r.tajuk.trim())
+  const khas = hariKhas(r.tarikh, tarikhPeperiksaan(k.operasi.peperiksaan), k.operasi.program) || (topikLainTemplat[r.tingkatan] ?? []).includes(r.tajuk.trim())
   const kurang = belumLengkap(r, khas)
   const tempat = [...new Set([...pilihanTemplat.tempat, ...k.operasi.tempat.map(t => t.nama)])]
 

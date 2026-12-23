@@ -90,9 +90,14 @@ export function tarikhPeperiksaan(simpanan: { id: string; kod: string; mula: str
 export function peperiksaanPada(tarikh: string, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan | undefined {
   return senarai.find(p => p.mula <= tarikh && tarikh <= p.tamat)
 }
-/** RPH hari khas: minggu orientasi atau tarikh peperiksaan (SK dan SP tidak wajib untuk Lengkap). */
-export function hariKhas(tarikh: string, senarai: TarikhPeperiksaan[]): boolean {
-  return mingguBagiTarikh(tarikh)?.jenis === 'orientasi' || !!peperiksaanPada(tarikh, senarai)
+export type JulatProgram = { id?: string; nama: string; mula: string; tamat: string }
+/** Program sekolah yang meliputi tarikh ini (RPH tidak wajib). */
+export function programPada<T extends JulatProgram>(tarikh: string, senarai: T[] = []): T | undefined {
+  return senarai.find(p => p.mula <= tarikh && tarikh <= p.tamat)
+}
+/** RPH hari khas: minggu orientasi, tarikh peperiksaan atau program sekolah (SK dan SP tidak wajib untuk Lengkap). */
+export function hariKhas(tarikh: string, senarai: TarikhPeperiksaan[], program: JulatProgram[] = []): boolean {
+  return mingguBagiTarikh(tarikh)?.jenis === 'orientasi' || !!peperiksaanPada(tarikh, senarai) || !!programPada(tarikh, program)
 }
 export function peperiksaanMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan[] {
   return senarai.filter(p => p.mula <= tambahHari(m.tamat, 2) && m.mula <= p.tamat)

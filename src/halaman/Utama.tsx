@@ -5,11 +5,12 @@ import gambarUstazah from '../aset-rph/ustazah-azyan.webp'
 import { formatTarikh, hariDalamMinggu, jenisMinggu, julatMinggu, namaHari, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni, tarikhPeperiksaan } from '../minggu.ts'
 import { slotMinggu } from './JanaRph.tsx'
 import { warnaKelas } from '../warnaKelas.ts'
+import { RptUtama } from '../RptUtama.tsx'
 
 export function Utama({ k }: { k: Konteks }) {
   const semasa = mingguSemasa()
   const slot = slotMinggu(k, semasa)
-  const belum = slot.filter(s => !s.rekod && !s.cuti)
+  const belum = slot.filter(s => !s.rekod && !s.cuti && !s.program)
   const sp = spMinggu(semasa)
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const ujian = peperiksaanMinggu(semasa, pep)
@@ -47,7 +48,7 @@ export function Utama({ k }: { k: Konteks }) {
         {kelasHariIni.length ? <ul className="jadual-hari-ini">{kelasHariIni.map(s => <li key={s.slot.id} className="berwarna" style={warnaKelas(k.operasi.kelas, s.slot.tingkatan, s.slot.kelas)}>
           <span className="masa-hari">{s.slot.mula}<small>{s.slot.tamat}</small></span>
           <span><strong>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</strong><small>Pendidikan Islam</small></span>
-          <span className={'cip ' + (s.cuti ? 'cuti' : s.rekod ? 'siap' : 'belum')}>{s.cuti ? 'Cuti' : s.rekod ? 'Dijana' : 'Belum dijana'}</span>
+          <span className={'cip ' + (s.cuti ? 'cuti' : s.rekod ? 'siap' : s.program ? 'program' : 'belum')}>{s.cuti ? 'Cuti' : s.rekod ? 'Dijana' : s.program ? 'Program sekolah' : 'Belum dijana'}</span>
         </li>)}</ul> : <p className="tiada-kelas">Tiada kelas</p>}
       </section>
       <section className="kad">
@@ -56,6 +57,8 @@ export function Utama({ k }: { k: Konteks }) {
         <p className="redup">{semasa.jenis === 'cuti' ? 'Minggu cuti. Selamat bercuti, ustazah.' : 'RPH telah dijana untuk minggu ini.'}</p>
       </section>
     </div>
+
+    <RptUtama k={k} />
 
     <section className="kad lebar-penuh">
       <p className="kad-label"><CalendarDays size={15} />TAKWIM</p>
