@@ -16,8 +16,7 @@ export function Utama({ k }: { k: Konteks }) {
   const dijana = slot.filter(s => s.rekod)
   const dihantar = (s: typeof slot[number]) => !!s.rekod && statusDrive(s.rekod) === 'terkini'
   const kiraan = [
-    { label: 'Draf', kelas: 'draf', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Draf').length },
-    { label: 'Belum lengkap', kelas: 'belum-lengkap', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Belum lengkap').length },
+    { label: 'Draf', kelas: 'draf', n: dijana.filter(s => !dihantar(s) && s.rekod!.status !== 'Lengkap').length },
     { label: 'Lengkap', kelas: 'lengkap', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Lengkap').length },
     { label: 'Hantar', kelas: 'hantar', n: dijana.filter(dihantar).length },
   ]
@@ -43,10 +42,6 @@ export function Utama({ k }: { k: Konteks }) {
         <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</small></span>
       </li>)}</ul>
       <p className="kecil-terang jarak-atas">MENUNGGU DIHANTAR · {tunggu.length}</p>
-      <ul className="senarai-hero">{tunggu.slice(0, 5).map(s => <li key={s.slot.id + s.tarikh}>
-        <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
-        <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)} · {s.rekod!.status}</small></span>
-      </li>)}</ul>
       <img className="hero-gambar" src={gambarUstazah} alt="" width={460} height={717} decoding="async" />
     </section>
 

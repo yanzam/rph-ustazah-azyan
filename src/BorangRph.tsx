@@ -341,7 +341,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
       <footer className="kaki-borang">
         {ralat ? <p role="alert">{ralat}</p> : r.status === 'Lengkap' && kurang.length > 0 && <p className="belum-isi">Belum diisi: {kurang.map(m => medan[m]).join(', ')}</p>}
         {khas && <p className="nota-khas">Hari tanpa PdP (cuti / orientasi / peperiksaan / program): bidang, SK, SP, objektif, kriteria dan elemen RPH tidak wajib. Topik dan aktiviti sahaja untuk Lengkap.</p>}
-        <label className="status-borang">Status<select value={r.status} onChange={e => setR({ ...r, status: e.target.value as Status })}><option>Draf</option><option>Belum lengkap</option><option>Lengkap</option></select></label>
+        <label className="status-borang">Status<select value={r.status} onChange={e => setR({ ...r, status: e.target.value as Status })}><option>Draf</option>{r.status === 'Belum lengkap' && <option>Belum lengkap</option>}<option>Lengkap</option></select></label>
         <button type="button" className="btn-garis" onClick={() => k.pratonton({ ...r })}><Eye size={16} />Pratonton</button>
         <button className="btn-utama" disabled={sibuk}><Save size={16} />{sibuk ? 'Menyimpan…' : 'Simpan RPH'}</button>
       </footer>
