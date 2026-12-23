@@ -506,3 +506,44 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .blok-slot .masa-blok { justify-self: stretch; justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
 .blok-slot .masa-blok b { color: #fff; white-space: nowrap; }
 .blok-slot .masa-blok small { color: #ffffffcc; white-space: nowrap; }
+/* RPT Tingkatan 4 dan cetak */
+.tindakan-rpt { display: flex; align-items: center; gap: .5rem; }
+.tindakan-rpt .btn-garis { display: inline-flex; align-items: center; gap: .4rem; }
+.pelajaran-t4 + .pelajaran-t4 { margin-top: .7rem; padding-top: .7rem; border-top: 1px dashed var(--sempadan); }
+.nama-pelajaran small { font-weight: 400; color: var(--redup); margin-left: .4rem; }
+.nilai-rpt { color: var(--plum-gelap) !important; text-transform: capitalize; }
+.pelajaran-t4 details { margin-top: .4rem; }
+.pelajaran-t4 summary { cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--plum); }
+.aktiviti-rpt { margin: .35rem 0 0; padding: 0; list-style: none; display: grid; gap: .3rem; }
+.aktiviti-rpt li { display: grid; grid-template-columns: 5.2rem 1fr; gap: .5rem; align-items: baseline; font-size: .85rem; }
+.aktiviti-rpt li small { color: var(--redup); font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+.aktiviti-rpt [dir=auto] { font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', serif; }
+.cetak-rpt { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body > *:not(.cetak-rpt) { display: none !important; }
+  body { background: #fff !important; }
+  .cetak-rpt { display: block; color: #000; font-size: 9pt; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .kepala-cetak { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: center; margin-bottom: 8px; }
+  .kepala-cetak img { height: 52px; }
+  .kepala-cetak h1 { margin: 2px 0; font-size: 14pt; }
+  .kepala-cetak p { margin: 0; font-size: 9pt; font-weight: 600; }
+  .cetak-rpt table { width: 100%; border-collapse: collapse; }
+  .cetak-rpt thead { display: table-header-group; }
+  .cetak-rpt tr { break-inside: avoid; }
+  .cetak-rpt th { background: #ece6f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8.5pt; }
+  .cetak-rpt th, .cetak-rpt td { border: 1px solid #555; padding: 4px 5px; vertical-align: top; text-align: left; }
+  .cetak-rpt [dir=rtl] { text-align: right; font-family: 'Noto Naskh Arabic', serif; font-size: 10pt; line-height: 1.6; }
+  .cetak-rpt td ol { margin: 0; padding-right: 16px; padding-left: 0; }
+  .cetak-rpt .sel-minggu { width: 62px; text-align: center; }
+  .cetak-rpt .baris-cuti td { background: #f3f3f3 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: 600; text-align: center; }
+  .cetak-rpt th:nth-child(2) { width: 22%; } .cetak-rpt th:nth-child(3) { width: 27%; } .cetak-rpt th:nth-child(4) { width: 33%; }
+  .cetak-rpt td li[dir=ltr] { text-align: right; list-style: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 8.5pt; }
+  .tandatangan-cetak { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 18px; break-inside: avoid; }
+  .tandatangan-cetak p { margin: 3px 0; }
+  .garis-ttd { border-bottom: 1px dotted #000; height: 34px; }
+}
+.isi-rpt .aktiviti-rpt li { grid-template-columns: 5.2rem 1fr; }
+.isi-rpt .aktiviti-rpt li span[dir=rtl] { text-align: right; font-family: 'Noto Naskh Arabic', serif; }
+.isi-rpt .aktiviti-rpt li small { grid-column: 1; grid-row: 1; }
+.isi-rpt .aktiviti-rpt li span { grid-column: 2; grid-row: 1; }
