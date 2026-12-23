@@ -41,7 +41,7 @@ export function Utama({ k }: { k: Konteks }) {
         <h3>Minggu {semasa.minggu} · {julatMinggu(semasa)}</h3>
         {sp.length ? <ul className="senarai-sp">{sp.map(item => <li key={item.kod}><b>{item.kod}</b><span dir="rtl">{item.tajuk}</span></li>)}</ul>
           : <p className="redup">{ujian.length ? ujian.map(p => p.nama).join(' · ') : (semasa.jenis === 'orientasi' || semasa.jenis === 'pengukuhan' || semasa.jenis === 'cuti') ? semasa.nota?.split('\n')[0] : labelJenis(semasa, jenisMinggu(semasa, pep))}</p>}
-        {semasa.cutiSebahagian && <p className="amaran-kecil">{namaCuti(semasa)}</p>}
+        {namaCuti(semasa) && <p className="amaran-kecil">{namaCuti(semasa)}</p>}
       </section>
       <section className="kad">
         <div className="kepala-kad"><p className="kad-label"><Clock size={15} />JADUAL MENGAJAR HARI INI</p><button className="pautan" onClick={() => k.buka('jadual')}>Lihat penuh</button></div>

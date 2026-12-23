@@ -1,5 +1,5 @@
 import { mingguRpt, type MingguRpt } from './rpt2027.ts'
-import { formatTarikh, mingguBagiTarikh, namaCuti, peperiksaanMinggu, tarikhCuti, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
+import { formatTarikh, mingguBagiTarikh, cutiUmumMinggu, peperiksaanMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
 import { namaSekolah } from './rph.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
@@ -29,8 +29,7 @@ export function posterCutiPenggal(m: MingguRpt): Poster | undefined {
 export function posterMinggu(m: MingguSekolah, pep: TarikhPeperiksaan[]): Poster[] {
   const hasil: Poster[] = []
   if (m.jenis === 'cuti') hasil.push({ tajuk: (m.nota ?? 'CUTI').split('\n')[0], jenis: 'cuti', mula: m.mula, tamat: m.tamat, folderMinggu: m.minggu })
-  const cuti = tarikhCuti(m)
-  if (cuti) hasil.push({ tajuk: namaCuti(m), jenis: 'umum', mula: cuti, tamat: cuti, minggu: m.minggu, folderMinggu: m.minggu })
+  for (const c of cutiUmumMinggu(m)) hasil.push({ tajuk: c.nama, jenis: 'umum', mula: c.tarikh, tamat: c.tarikh, minggu: m.minggu, folderMinggu: m.minggu })
   for (const p of peperiksaanMinggu(m, pep)) {
     const minggu = mingguBagiTarikh(p.mula)?.minggu ?? m.minggu
     hasil.push({ tajuk: p.nama, jenis: 'ujian', mula: p.mula, tamat: p.tamat, minggu, folderMinggu: minggu })

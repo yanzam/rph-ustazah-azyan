@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, CloudUpload, Eye, FileText, Minus, Pencil, Plus, Sparkles } from 'lucide-react'
 import { ButangDrive, LihatDrive } from '../DriveRph.tsx'
 import type { Konteks } from '../Ruang.tsx'
-import { agihSp, formatTarikh, jenisMinggu, julatMinggu, julatTarikh, labelJenis, namaCuti, namaHari, peperiksaanMinggu, peperiksaanPada, programPada, senaraiMinggu, spMinggu, tarikhCuti, tarikhPeperiksaan, tarikhSlot, type MingguSekolah, type TarikhPeperiksaan } from '../minggu.ts'
+import { agihSp, formatTarikh, jenisMinggu, julatMinggu, julatTarikh, labelJenis, cutiUmumMinggu, namaHari, peperiksaanMinggu, peperiksaanPada, programPada, senaraiMinggu, spMinggu, tarikhCutiSemua, tarikhPeperiksaan, tarikhSlot, type MingguSekolah, type TarikhPeperiksaan } from '../minggu.ts'
 import { slotRph, type ProgramSekolah } from '../operasi.ts'
 import { janaRph, type SlotJana } from '../jana.ts'
 import { kosong, labelKelas, type Rph } from '../rph.ts'
@@ -18,18 +18,18 @@ export const TEMPAT_LALAI = 'بيليق درجه'
 export function slotMinggu(k: Konteks, m: MingguSekolah): SlotMinggu[] {
   const slot = slotRph(k.operasi).filter(s => s.hari >= 1 && s.hari <= 5)
     .sort((a, b) => a.hari - b.hari || a.mula.localeCompare(b.mula))
-  const cutiHari = tarikhCuti(m)
+  const cutiHari = tarikhCutiSemua(m)
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const sp = spMinggu(m, pep)
   const agihan = new Map<string, SpRpt[]>()
   for (const kelasId of new Set(slot.map(s => s.kelasId))) {
-    const milik = slot.filter(s => s.kelasId === kelasId && s.tingkatan === '1' && tarikhSlot(m, s.hari) !== cutiHari && !peperiksaanPada(tarikhSlot(m, s.hari), pep) && !programPada(tarikhSlot(m, s.hari), k.operasi.program))
+    const milik = slot.filter(s => s.kelasId === kelasId && s.tingkatan === '1' && !cutiHari.includes(tarikhSlot(m, s.hari)) && !peperiksaanPada(tarikhSlot(m, s.hari), pep) && !programPada(tarikhSlot(m, s.hari), k.operasi.program))
     agihSp(milik, sp).forEach((nilai, s) => agihan.set(s.id, nilai))
   }
   return slot.map(s => {
     const tarikh = tarikhSlot(m, s.hari)
     const rekod = k.rekod.find(r => r.tarikh === tarikh && (r.slotId ? r.slotId === s.id : r.kelas === s.kelas && r.mula === s.mula))
-    return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || tarikh === cutiHari, sp: agihan.get(s.id) ?? [], peperiksaan: peperiksaanPada(tarikh, pep), program: programPada(tarikh, k.operasi.program) }
+    return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || cutiHari.includes(tarikh), sp: agihan.get(s.id) ?? [], peperiksaan: peperiksaanPada(tarikh, pep), program: programPada(tarikh, k.operasi.program) }
   })
 }
 
@@ -120,7 +120,7 @@ export function JanaRph({ k }: { k: Konteks }) {
     {ujianMinggu.map(p => <div key={p.kod} className="banner"><strong>{p.kod}:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' (tarikh cadangan RPT)' : ''}. RPH pada tarikh ini diisi dengan aktiviti peperiksaan. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah tarikh →</button></div>)}
     {(m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
     {programMinggu.map(p => <div key={p.id} className="banner"><strong>Program sekolah:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}. RPH pada hari ini tidak wajib. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah →</button></div>)}
-    {m.cutiSebahagian && <div className="banner"><strong>Cuti umum:</strong> {namaCuti(m)} ({formatTarikh(tarikhCuti(m) ?? '')}). Slot pada hari ini tidak dijana.</div>}
+    {cutiUmumMinggu(m).length > 0 && <div className="banner"><strong>Cuti umum:</strong> {cutiUmumMinggu(m).map(c => c.nama + ' (' + formatTarikh(c.tarikh) + ')').join(' · ')}. Slot pada hari ini tidak dijana.</div>}
     {(() => {
       const poster = [...posterMinggu(m, pep), ...[posterSelepasMinggu(m)].filter(p => !!p)]
       return poster.length > 0 && <div className="poster-minggu">{poster.map(p => <div key={p.jenis + p.mula} className={'item-poster ' + p.jenis}>

@@ -45,14 +45,45 @@ export function tarikhSlot(m: MingguSekolah, hari: number): string {
   return tambahHari(m.mula, hari - 1)
 }
 const bulanLatin: Record<string, number> = { JANUARI: 1, FEBRUARI: 2, MAC: 3, APRIL: 4, MEI: 5, JUN: 6, JULAI: 7, OGOS: 8, SEPTEMBER: 9, OKTOBER: 10, NOVEMBER: 11, DISEMBER: 12 }
-/** Tarikh cuti umum dalam minggu (contoh: "CUTI: 5 FEBRUARI (Jumaat): ..."). */
-export function tarikhCuti(m: MingguSekolah): string | undefined {
+export type CutiUmum = { tarikh: string; nama: string }
+/**
+ * Cuti umum negeri Johor 2027 yang jatuh pada hari persekolahan (Isnin–Jumaat) dan tiada dalam RPT.
+ * Cuti Johor lain jatuh dalam minggu cuti atau hujung minggu: Awal Ramadan (8 Feb), Hari Raya Aidilfitri (10–11 Mac),
+ * Hari Hol Almarhum Sultan Iskandar (10 Julai, Sabtu).
+ */
+export const cutiJohor: CutiUmum[] = [
+  { tarikh: '2027-01-22', nama: 'HARI THAIPUSAM' },
+  { tarikh: '2027-03-23', nama: 'HARI KEPUTERAAN SULTAN JOHOR' },
+  { tarikh: '2027-06-08', nama: 'CUTI GANTI AWAL MUHARRAM' },
+]
+const namaHariPenuh = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu']
+/** Semua cuti umum dalam minggu (RPT dan cuti negeri Johor), mengikut tarikh. */
+export function cutiUmumMinggu(m: MingguRpt): CutiUmum[] {
+  if (!m.mula || !m.tamat) return []
+  const hasil: CutiUmum[] = []
   const padan = m.cutiSebahagian?.match(/CUTI: (\d+) ([A-Z]+)/)
-  if (!padan || !bulanLatin[padan[2]]) return undefined
-  return m.mula.slice(0, 4) + '-' + String(bulanLatin[padan[2]]).padStart(2, '0') + '-' + padan[1].padStart(2, '0')
+  if (padan && bulanLatin[padan[2]]) hasil.push({
+    tarikh: m.mula.slice(0, 4) + '-' + String(bulanLatin[padan[2]]).padStart(2, '0') + '-' + padan[1].padStart(2, '0'),
+    nama: m.cutiSebahagian!.replace(/^CUTI: [^:]+: /, '').replace(/ ·.*$/, ''),
+  })
+  for (const c of cutiJohor) if (m.mula <= c.tarikh && c.tarikh <= m.tamat && !hasil.some(h => h.tarikh === c.tarikh)) hasil.push(c)
+  return hasil.sort((a, b) => a.tarikh.localeCompare(b.tarikh))
+}
+/** Label tarikh cuti umum, contoh "23 Mac (Selasa)". */
+export function labelTarikhCuti(tarikh: string): string {
+  const [y, b, h] = tarikh.split('-').map(Number)
+  const nama = Object.keys(bulanLatin).find(k => bulanLatin[k] === b) ?? ''
+  return h + ' ' + nama.charAt(0) + nama.slice(1).toLowerCase() + ' (' + namaHariPenuh[new Date(Date.UTC(y, b - 1, h)).getUTCDay()] + ')'
+}
+/** Tarikh cuti umum pertama dalam minggu. */
+export function tarikhCuti(m: MingguSekolah): string | undefined {
+  return cutiUmumMinggu(m)[0]?.tarikh
+}
+export function tarikhCutiSemua(m: MingguSekolah): string[] {
+  return cutiUmumMinggu(m).map(c => c.tarikh)
 }
 export function namaCuti(m: MingguSekolah): string {
-  return m.cutiSebahagian?.replace(/^CUTI: [^:]+: /, '').replace(/ ·.*$/, '') ?? ''
+  return cutiUmumMinggu(m).map(c => c.nama).join(' · ')
 }
 /**
  * Agihan SP RPT Tingkatan 1 selepas mengambil kira tarikh peperiksaan sebenar. Minggu yang ada peperiksaan
@@ -145,9 +176,7 @@ export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperi
     } else if (m.jenis === 'cuti') {
       hasil.push({ tajuk: (m.nota ?? '').split('\n')[0], tarikh: julatMinggu(m as MingguSekolah), jenis: 'cuti', rujukan })
     }
-    if (m.cutiSebahagian) {
-      hasil.push({ tajuk: namaCuti(m as MingguSekolah), tarikh: m.cutiSebahagian.replace(/^CUTI: /, '').split('):')[0] + ')', jenis: 'umum', rujukan })
-    }
+    for (const c of cutiUmumMinggu(m)) hasil.push({ tajuk: c.nama, tarikh: labelTarikhCuti(c.tarikh), jenis: 'umum', rujukan: c.tarikh })
   })
   for (const p of peperiksaan) hasil.push({ tajuk: p.nama, tarikh: julatTarikh(p.mula, p.tamat), jenis: 'ujian', rujukan: p.mula })
   return hasil.map((p, i) => [p, i] as const).sort((a, b) => a[0].rujukan.localeCompare(b[0].rujukan) || a[1] - b[1]).map(([p]) => p)
@@ -156,7 +185,7 @@ export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperi
 /** Semua hari persekolahan (Isnin–Jumaat) dalam takwim, tanpa minggu cuti dan cuti umum. Untuk notifikasi di pelayan. */
 export function hariSekolahSetahun(): string[] {
   return senaraiMinggu.filter(m => m.jenis !== 'cuti').flatMap(m => {
-    const cuti = tarikhCuti(m)
-    return [0, 1, 2, 3, 4].map(i => tambahHari(m.mula, i)).filter(t => t <= m.tamat && t !== cuti)
+    const cuti = tarikhCutiSemua(m)
+    return [0, 1, 2, 3, 4].map(i => tambahHari(m.mula, i)).filter(t => t <= m.tamat && !cuti.includes(t))
   })
 }

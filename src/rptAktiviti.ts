@@ -1,8 +1,8 @@
 import { aktivitiTingkatan, pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
-import { spRpt } from './rpt2027.ts'
+import { spRpt, type SpRpt } from './rpt2027.ts'
 import { rptT4, type PelajaranRptT4 } from './rptT4.ts'
-import { agihanSpT1, jenisMinggu, peperiksaanMinggu, senaraiMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
+import { agihanSpT1, cutiUmumMinggu, jenisMinggu, peperiksaanMinggu, senaraiMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
 
 /** Kumpulan aktiviti templat RPH Tingkatan 4 (INDUKSI, LANGKAH 1, LANGKAH 2, AMALI DAN HAFAZAN, PENUTUP). */
 function kumpul(senarai: string[]): Record<string, string[]> {
@@ -17,36 +17,65 @@ function kumpul(senarai: string[]): Record<string, string[]> {
 const kumpulan = kumpul(aktivitiTingkatan['4'] ?? [])
 /** Aktiviti RPH Tingkatan 1 (INDUKSI, P&P, PENUTUP). */
 const kumpulanT1 = kumpul(pilihanTemplat.aktiviti)
-const ambil = (tajuk: string, cari: string) => (kumpulan[tajuk] ?? []).find(b => b.includes(cari)) ?? ''
-const ambilT1 = (cari: string) => Object.values(kumpulanT1).flat().find(b => b.includes(cari)) ?? ''
+const semuaT4 = Object.values(kumpulan).flat()
+const semuaT1 = Object.values(kumpulanT1).flat()
 
 export type BarisAktiviti = { peringkat: string; teks: string }
+/** Ciri pelajaran yang menentukan aktiviti yang sesuai. teks: teks SK/SP/tajuk untuk carian kata kunci. */
+type CiriPelajaran = { tingkatan: '1' | '4'; quran: boolean; teks: string }
 
-/** Cadangan aktiviti RPT disusun daripada senarai aktiviti yang sama digunakan dalam borang RPH. */
-export function cadanganAktiviti(p: PelajaranRptT4, i: number, pelajaran?: PelajaranTemplat): BarisAktiviti[] {
-  const induksi = kumpulan['INDUKSI'] ?? []
-  const quran = p.sk.startsWith('1.')
-  const amali = /^4\.(20|24)$/.test(p.sk)
-  const hafazan = quran && (pelajaran?.sp ?? []).some(s => p.sp.some(k => s.startsWith(k + ' ')) && s.includes('مڠحفظ'))
+/**
+ * Cadangan aktiviti RPT disusun HANYA daripada baris aktiviti templat RPH (senarai yang sama dalam borang RPH),
+ * disesuaikan dengan jenis pelajaran: tilawah/hafazan al-Quran, amali ibadah (wuduk, tayamum, azan, solat),
+ * kefahaman ayat, atau pelajaran ilmu (akidah, ibadah, sirah, adab). Variasi aktiviti berputar mengikut minggu.
+ */
+function susunAktiviti(c: CiriPelajaran, i: number): BarisAktiviti[] {
+  const utama = c.tingkatan === '1' ? semuaT1 : semuaT4
+  const lain = c.tingkatan === '1' ? semuaT4 : semuaT1
+  const cari = (kunci: string) => utama.find(b => b.includes(kunci)) ?? lain.find(b => b.includes(kunci)) ?? ''
+  const pusing = <T,>(senarai: T[]) => senarai[i % senarai.length]
+  const ada = (...kunci: string[]) => kunci.some(k => c.teks.includes(k))
+  const induksi = ((c.tingkatan === '1' ? kumpulanT1 : kumpulan)['INDUKSI'] ?? []).filter(b => b.split(':')[1]?.trim())
   const hasil: BarisAktiviti[] = []
-  if (induksi.length) hasil.push({ peringkat: 'Induksi', teks: induksi[i % induksi.length] })
-  if (quran) {
-    hasil.push({ peringkat: 'Langkah 1', teks: ambil('LANGKAH 1', 'باچاءن چونتوه') })
-    hasil.push({ peringkat: 'Langkah 2', teks: ambil('LANGKAH 2', 'براماي2') })
-    if (hafazan) hasil.push({ peringkat: 'Hafazan', teks: ambil('AMALI DAN HAFAZAN', 'ممباچ اية حفظن دڠن بيمبيڠن ݢورو سچارا كومڤولن') })
+  const tambah = (peringkat: string, ...kunci: string[]) => { for (const k of kunci) hasil.push({ peringkat, teks: cari(k) }) }
+
+  if (induksi.length) hasil.push({ peringkat: 'Induksi', teks: pusing(induksi) })
+  if (c.quran) {
+    const hafazan = ada('مڠحفظ', 'حفظن', 'حافظ')
+    const kefahaman = ada('كڤهمن', 'کفهمن', 'ترجمه', 'مماهمي', 'ممهمي', 'كفهمن', 'ڤڠاجرن')
+    tambah('Langkah 1', 'باچاءن اية2 حفظن', 'باچاءن چونتوه')
+    if (kefahaman && !hafazan) tambah('Langkah 1', 'ممباچاكن ترجمهن اية كڤهمن')
+    tambah('Langkah 2', 'براماي2')
+    if (hafazan) tambah('Hafazan', pusing(['ممباچ اية حفظن دڠن بيمبيڠن ݢورو سچارا كومڤولن', 'ممبيمبيڠ موريد ممباچ اية حفظن سچارا ڤوتوڠن']), 'منيلاي باچاءن حفظن موريد')
+    else tambah('Langkah 2', 'منچاتت فرستاسي باچاءن موريد')
   } else {
-    hasil.push({ peringkat: 'Langkah 1', teks: ambil('LANGKAH 1', 'سكرين LCD') })
-    hasil.push({ peringkat: 'Langkah 1', teks: ambil('LANGKAH 1', 'دبهاݢيكن كڤد') })
-    hasil.push({ peringkat: 'Langkah 2', teks: ambil('LANGKAH 2', 'ممبنتڠكن حاصيل') })
-    if (amali) hasil.push({ peringkat: 'Amali', teks: ambil('AMALI DAN HAFAZAN', 'ملاكوكن عملي دڠن بيمبيڠن') })
+    const amali = ada('وضوء', 'وضو', 'تيمم', 'اذان', 'ازان', 'اقامة', 'صلاة', 'صلوة', 'عملي', 'سوجود', 'مندي')
+    tambah('Langkah 1', 'مڠاءيتكن ايندوكسي', 'سكرين LCD')
+    if (amali) {
+      const jenis = ada('تيمم') ? 'عملي تيمم' : ada('وضوء', 'وضو') ? 'عملي بروضوء' : ada('اذان', 'ازان', 'اقامة') ? 'عملي ادان' : ada('صلاة', 'صلوة') ? 'عملي صلاة' : 'ملاكوكن عملي دڠن بيمبيڠن ݢورو'
+      tambah('Amali', jenis, 'منونجوقکن چونتوه عملي', 'منچاتت ريكود ڤلقساناءن')
+    } else {
+      const variasi = [
+        ['دبهاݢيكن كڤد', 'ممبنتڠكن حاصيل', 'منيلاي ڤمبنتڠن موريد دان'],
+        ['ڤتا ڤميکيرن', 'منرڠكن ايديا دان ڤنداڠن'],
+        ['gallery walk', 'منيلاي حاصيل كرجا موريد'],
+        ['منوليس دكرتس مهجوڠ', 'ممبنتڠكن حاصيل'],
+        ['ڤربينچڠن ايسو', 'ممبوات نوتا دان چاتتن ريڠكس'],
+      ]
+      const [k1, ...k2] = pusing(variasi)
+      tambah('Langkah 1', k1)
+      tambah('Langkah 2', ...k2)
+    }
   }
-  for (const t of p.teknik) {
-    hasil.push(t === 'i-THINK'
-      ? { peringkat: 'PAK21', teks: ambil('LANGKAH 2', 'ڤتا ڤميکيرن') + ' (i-THINK)' }
-      : { peringkat: 'PAK21', teks: 'Teknik ' + t })
-  }
-  hasil.push({ peringkat: 'Penutup', teks: i % 2 ? ambil('PENUTUP', 'سوءال جواب') : ambil('PENUTUP', 'ڤ.ب.د') })
-  return hasil.filter(a => a.teks)
+  tambah('Penutup', pusing(['ڤ.ب.د', 'سوءال جواب', 'ملڠكڤكن بوكو لاتيهن', 'كسيمڤولن دان اولسن']))
+  const unik = new Set<string>()
+  return hasil.filter(a => a.teks && !unik.has(a.teks) && unik.add(a.teks))
+}
+
+/** Cadangan aktiviti RPT Tingkatan 4 (templat RPH Tingkatan 4). */
+export function cadanganAktiviti(p: PelajaranRptT4, i: number, pelajaran?: PelajaranTemplat): BarisAktiviti[] {
+  const teks = [pelajaran?.nama, pelajaran?.bidang, ...(pelajaran?.topik ?? []), ...(pelajaran?.sk ?? []), ...(pelajaran?.sp ?? []).filter(s => p.sp.some(k => s.startsWith(k + ' ')))].join(' ')
+  return susunAktiviti({ tingkatan: '4', quran: p.sk.startsWith('1.'), teks }, i)
 }
 
 /** Pelajaran templat RPH Tingkatan 4 mengikut kod SK (contoh 1.28). */
@@ -80,23 +109,9 @@ export function barisRptT4(pep: TarikhPeperiksaan[]): BarisRptT4[] {
 /** Teks minggu tanpa pelajaran (peperiksaan, cuti atau orientasi). */
 export const labelTanpaPelajaran = (b: BarisRptT4) => b.peperiksaan.length ? b.peperiksaan.map(p => p.nama).join(' / ') : b.w.nota?.split('\n')[0] || (b.w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : b.w.jenis === 'cuti' ? 'CUTI' : '')
 
-/** Cadangan aktiviti RPT Tingkatan 1 daripada senarai aktiviti borang RPH Tingkatan 1. */
-export function cadanganAktivitiT1(bidangKod: string, i: number): BarisAktiviti[] {
-  const induksi = (kumpulanT1['INDUKSI'] ?? []).filter(b => b.includes(':') && b.split(':')[1].trim())
-  const quran = bidangKod === '1.0'
-  const hasil: BarisAktiviti[] = []
-  if (induksi.length) hasil.push({ peringkat: 'Induksi', teks: induksi[i % induksi.length] })
-  if (quran) {
-    hasil.push({ peringkat: 'Langkah 1', teks: ambilT1('باچاءن چونتوه') })
-    hasil.push({ peringkat: 'Langkah 2', teks: ambilT1('براماي2') })
-  } else {
-    hasil.push({ peringkat: 'Langkah 1', teks: ambilT1('سكرين LCD') })
-    hasil.push({ peringkat: 'Langkah 1', teks: ambilT1('دبهاݢيكن كڤد') })
-    hasil.push({ peringkat: 'Langkah 2', teks: ambilT1('ممبنتڠكن حاصيل') })
-  }
-  const penutup = kumpulanT1['PENUTUP'] ?? []
-  if (penutup.length) hasil.push({ peringkat: 'Penutup', teks: penutup[i % penutup.length] })
-  return hasil.filter(a => a.teks)
+/** Cadangan aktiviti RPT Tingkatan 1 (templat RPH Tingkatan 1). */
+export function cadanganAktivitiT1(s: SpRpt, i: number): BarisAktiviti[] {
+  return susunAktiviti({ tingkatan: '1', quran: s.bidangKod === '1.0', teks: [s.bidang, s.subbidang, s.tajuk, ...s.objektif].join(' ') }, i)
 }
 
 /** Satu baris pelajaran dalam RPT bercetak (lajur seperti RPT rasmi). */
@@ -109,6 +124,13 @@ const labelMinggu = (w: MingguSekolah, pep: TarikhPeperiksaan[]) => peperiksaanM
 
 /** RPT bercetak bagi Tingkatan 1 atau 4, selaras dengan tarikh peperiksaan. */
 export function rptTingkatan(tingkatan: string, pep: TarikhPeperiksaan[]): BarisRpt[] {
+  return rptAsas(tingkatan, pep).map(b => {
+    const cuti = cutiUmumMinggu(b.w).map(c => c.tarikh.slice(8, 10) + '/' + c.tarikh.slice(5, 7) + ': CUTI UMUM (' + c.nama + ')')
+    if (cuti.length && b.pelajaran[0]) b.pelajaran[0] = { ...b.pelajaran[0], catatan: [...cuti, ...b.pelajaran[0].catatan] }
+    return b
+  })
+}
+function rptAsas(tingkatan: string, pep: TarikhPeperiksaan[]): BarisRpt[] {
   if (tingkatan === '4') return barisRptT4(pep).map((b, i) => ({
     w: b.w, peperiksaan: b.peperiksaan, lebihan: b.lebihan, label: labelTanpaPelajaran(b),
     pelajaran: b.pelajaran.map(p => {
@@ -133,7 +155,7 @@ export function rptTingkatan(tingkatan: string, pep: TarikhPeperiksaan[]): Baris
       pelajaran: sp.map(s => ({
         tajuk: [s.bidang, s.tajuk], sk: s.subbidangKod + ' ' + s.subbidang, sp: [s.kod + ' ' + s.tajuk],
         objektif: [OBJ, ...nombor(s.objektif.map(o => o.replace(/^[ivx]+\.\s*/, '').split('\n')[0].trim()))],
-        aktiviti: nombor(cadanganAktivitiT1(s.bidangKod, i).map(a => a.teks)),
+        aktiviti: nombor(cadanganAktivitiT1(s, i).map(a => a.teks)),
         catatan: s.catatan.split('\n').filter(Boolean),
       })),
     }

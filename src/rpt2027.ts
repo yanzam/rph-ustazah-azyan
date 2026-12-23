@@ -607,7 +607,7 @@ export const mingguRpt: MingguRpt[] = [
    "6.1.1",
    "7.1.1"
   ],
-  "cutiSebahagian": "CUTI: 24 FEBRUARI (Rabu): HARI NUZUL AL-QURAN (NEGERI TERTENTU) · (4 hari persekolahan)"
+  "cutiSebahagian": "CUTI: 24 FEBRUARI (Rabu): HARI NUZUL AL-QURAN · (4 hari persekolahan)"
  },
  {
   "minggu": 9,

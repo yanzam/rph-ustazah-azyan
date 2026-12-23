@@ -3,14 +3,14 @@ import type { Konteks } from '../Ruang.tsx'
 import { mingguRpt } from '../rpt2027.ts'
 import { posterCutiPenggal, posterMinggu } from '../poster.ts'
 import { ButangPoster } from '../PratontonPoster.tsx'
-import { jenisMinggu, julatMinggu, julatTarikh, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from '../minggu.ts'
+import { jenisMinggu, julatMinggu, julatTarikh, labelJenis, mingguSemasa, cutiUmumMinggu, labelTarikhCuti, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from '../minggu.ts'
 
 export function Takwim({ k }: { k: Konteks }) {
   const [tapis, setTapis] = useState<'semua' | 'cuti' | 'ujian'>('semua')
   const semasa = mingguSemasa()
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const jenisBagi = (m: (typeof mingguRpt)[number]) => m.cuti ? 'cuti' : jenisMinggu(m as MingguSekolah, pep)
-  const baris = mingguRpt.filter(m => tapis === 'semua' || (tapis === 'cuti' ? (m.cuti || m.jenis === 'cuti' || m.cutiSebahagian) : jenisBagi(m) === 'ujian'))
+  const baris = mingguRpt.filter(m => tapis === 'semua' || (tapis === 'cuti' ? (m.cuti || m.jenis === 'cuti' || cutiUmumMinggu(m).length) : jenisBagi(m) === 'ujian'))
 
   return <div className="halaman-takwim">
     <section className="kad takwim">
@@ -30,7 +30,7 @@ export function Takwim({ k }: { k: Konteks }) {
             <strong>{ujian.length ? ujian.map(p => p.nama).join(' · ') : w.jenis === 'pdp' ? (w.sp?.length ?? 0) + ' SP dirancang' : w.jenis === 'ujian' ? 'Tiada SP dirancang (peperiksaan dialih ke tarikh lain)' : w.nota?.split('\n')[0]}</strong>
             {ujian.map(p => <small key={p.kod} className="redup">{p.kod}: {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' · cadangan RPT' : ''}</small>)}
             {(k.operasi.program ?? []).filter(p => p.mula <= w.tamat && w.mula <= p.tamat).map(p => <small key={p.id} className="program-kecil">Program: {p.nama} · {julatTarikh(p.mula, p.tamat)}</small>)}
-            {w.cutiSebahagian && <small className="amaran-kecil">{namaCuti(w)} · {w.cutiSebahagian.replace(/^CUTI: /, '').split('):')[0]})</small>}
+            {cutiUmumMinggu(w).map(c => <small key={c.tarikh} className="amaran-kecil">{c.nama} · {labelTarikhCuti(c.tarikh)}</small>)}
           </div>
           <span className={'cip ' + (jenis === 'cuti' ? 'cuti' : jenis === 'ujian' ? 'ujian' : jenis === 'pdp' ? 'siap' : 'neutral')}>{labelJenis(w, jenis)}</span>
           {posterMinggu(w, pep).length > 0 && <span className="poster-takwim">{posterMinggu(w, pep).map(p => <ButangPoster key={p.jenis + p.mula} k={k} poster={p} kecil />)}</span>}

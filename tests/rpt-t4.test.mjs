@@ -28,7 +28,8 @@ test('RPT Tingkatan 4: minggu peperiksaan cadangan (17, 38) dilangkau dan aktivi
   assert.ok(!b.some(x => x.lebihan))
   const quran = b[1].pelajaran[0]
   const a = cadanganAktiviti(quran, 1, pelajaranSk(quran.sk))
-  assert.deepEqual(a.map(x => x.peringkat), ['Induksi', 'Langkah 1', 'Langkah 2', 'PAK21', 'Penutup'])
+  assert.deepEqual([...new Set(a.map(x => x.peringkat))], ['Induksi', 'Langkah 1', 'Langkah 2', 'Penutup'])
+  assert.ok(!a.some(x => /Teknik/.test(x.teks)))
   assert.ok(a.every(x => x.teks))
 })
 
@@ -67,4 +68,16 @@ test('RPT bercetak: lajur lengkap bagi T1 dan T4', async () => {
     assert.ok(p.every(x => x.tajuk.length && x.sk && x.sp.length && x.objektif.length > 1 && x.aktiviti.length >= 3), 'T' + t)
     assert.ok(b.filter(x => !x.pelajaran.length).every(x => x.label), 'label T' + t)
   }
+})
+
+test('Cuti umum Johor dalam takwim dan hari persekolahan', async () => {
+  const { cutiUmumMinggu, hariSekolahSetahun, senaraiMinggu, senaraiPeristiwa } = await import('../src/minggu.ts')
+  const w = n => senaraiMinggu.find(m => m.minggu === n)
+  assert.deepEqual(cutiUmumMinggu(w(3)).map(c => c.nama), ['HARI THAIPUSAM'])
+  assert.deepEqual(cutiUmumMinggu(w(11)).map(c => c.tarikh), ['2027-03-23'])
+  assert.deepEqual(cutiUmumMinggu(w(20)).map(c => c.tarikh), ['2027-06-07', '2027-06-08'])
+  assert.equal(cutiUmumMinggu(w(8))[0].nama, 'HARI NUZUL AL-QURAN')
+  const hari = hariSekolahSetahun()
+  for (const t of ['2027-01-22', '2027-03-23', '2027-06-07', '2027-06-08']) assert.ok(!hari.includes(t), t)
+  assert.ok(senaraiPeristiwa().some(p => p.tajuk === 'HARI KEPUTERAAN SULTAN JOHOR' && p.tarikh === '23 Mac (Selasa)'))
 })

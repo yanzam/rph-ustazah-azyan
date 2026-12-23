@@ -164,7 +164,7 @@ function RptT4({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
         {b.pelajaran.length ? b.pelajaran.map(p => { const t = pelajaranSk(p.sk); return <div key={p.sk} className="pelajaran-t4">
           <p className="nama-pelajaran">{t?.nama ?? 'SK ' + p.sk} <small dir="rtl">{t?.bidang}</small></p>
           <ul>{p.sp.map(s => <li key={s}><span className="kod-sp">{s}</span><span dir="rtl">{teksSpT4(t, s)}</span></li>)}</ul>
-          <details><summary>Cadangan aktiviti</summary><ol className="aktiviti-rpt">{cadanganAktiviti(p, i, t).map((a, j) => <li key={j}><small>{a.peringkat}</small><span dir={/^Teknik /.test(a.teks) ? 'ltr' : 'rtl'}>{a.teks}</span></li>)}</ol></details>
+          <details><summary>Cadangan aktiviti</summary><ol className="aktiviti-rpt">{cadanganAktiviti(p, i, t).map((a, j) => <li key={j}><small>{a.peringkat}</small><span dir="rtl">{a.teks}</span></li>)}</ol></details>
         </div> }) : <p className="redup">{labelTanpaPelajaran(b)}</p>}
       </div>
       {b.w.jenis !== 'cuti' && <button className="pautan kecil" onClick={() => { k.setMinggu(b.w); k.buka('jana'); tutup() }}>Jana →</button>}
