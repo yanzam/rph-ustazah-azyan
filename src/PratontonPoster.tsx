@@ -61,7 +61,7 @@ export function PratontonPoster({ k, poster, tutup }: { k: Konteks; poster: Post
         <button className="btn-garis" onClick={tutup}><ArrowLeft size={16} />Kembali</button>
         <div className="kumpulan-btn">
           {bolehKongsi && <button className="btn-garis" onClick={kongsi}><Share2 size={16} />Kongsi</button>}
-          <button className="btn-garis" disabled={!hasil || sibuk} onClick={simpanDrive}><CloudUpload size={16} />{sibuk ? 'Memuat naik…' : drive ? 'Upload semula' : 'Drive'}</button>
+          <button className="btn-garis" disabled={!hasil || sibuk} onClick={simpanDrive}><CloudUpload size={16} />{sibuk ? 'Menghantar…' : drive ? 'Hantar semula' : 'Hantar GDrive'}</button>
           <button className="btn-utama" disabled={!hasil} onClick={muatTurun}><Download size={16} />Muat turun</button>
         </div>
       </header>

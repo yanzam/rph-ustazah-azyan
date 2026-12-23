@@ -72,9 +72,9 @@ export function JanaRph({ k }: { k: Konteks }) {
       const penjana = await import('../dokumen.ts')
       setKemajuan('Menyediakan PDF 0/' + rekodMinggu.length)
       const pdf = await penjana.kodPdfGabungan(rekodMinggu, n => setKemajuan('Menyediakan PDF ' + n + '/' + rekodMinggu.length))
-      setKemajuan('Memuat naik…')
+      setKemajuan('Menghantar…')
       const hasil = await k.akses('drive.minggu', { rph: rekodMinggu.map(r => ({ id: r.id, versi: r.versi })), minggu: m.minggu, mula: m.mula, tamat: m.tamat, pdf })
-      k.maklum('PDF minggu ' + m.minggu + ' dimuat naik ke Google Drive' + (hasil.drive?.nama ? ': ' + hasil.drive.nama : '.'))
+      k.maklum('PDF minggu ' + m.minggu + ' dihantar ke Google Drive' + (hasil.drive?.nama ? ': ' + hasil.drive.nama : '.'))
     } catch (error) {
       k.maklum(error instanceof Error ? error.message : 'Muat naik gagal.', true)
     } finally {
@@ -123,7 +123,7 @@ export function JanaRph({ k }: { k: Konteks }) {
         <span className="kiraan">{senarai.filter(s => s.rekod).length}/{senarai.filter(s => !s.cuti).length} RPH dijana</span>
         {belum.length > 0 && <button className="btn-putih" disabled={sibuk} title="Jana semua slot yang belum dijana minggu ini (berdasarkan RPT)" onClick={() => jana(belum)}><Sparkles size={16} />{sibuk && !kemajuan ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>}
         {gabunganTerkini ? <LihatDrive url={rekodMinggu[0].drive!.url} label="Lihat Drive minggu ini" tajuk={rekodMinggu[0].drive!.nama} />
-          : <button className="btn-putih" disabled={sibuk || !bolehUpload} title={bolehUpload ? 'Gabungkan semua RPH minggu ini dalam satu PDF dan muat naik' : 'Semua RPH minggu ini mesti Lengkap'} onClick={uploadSekaligus}><CloudUpload size={16} />{kemajuan || (failGabungan ? 'Upload semula sekaligus' : 'Upload GDrive sekaligus')}</button>}
+          : <button className="btn-putih" disabled={sibuk || !bolehUpload} title={bolehUpload ? 'Gabungkan semua RPH minggu ini dalam satu PDF dan hantar ke Google Drive' : 'Semua RPH minggu ini mesti Lengkap'} onClick={uploadSekaligus}><CloudUpload size={16} />{kemajuan || (failGabungan ? 'Hantar semula sekaligus' : 'Hantar GDrive sekaligus')}</button>}
       </div>
     </section>
 
@@ -138,7 +138,7 @@ export function JanaRph({ k }: { k: Konteks }) {
         <ButangPoster k={k} poster={p} />
       </div>)}</div>
     })()}
-    {slotAktif.length > 0 && !bolehUpload && <div className="banner amaran" role="status"><strong>Upload sekaligus belum boleh.</strong> {[belumDijana ? belumDijana + ' slot belum dijana' : '', belumLengkap ? belumLengkap + ' RPH belum Lengkap' : ''].filter(Boolean).join(' dan ')}. Lengkapkan semua RPH minggu ini dahulu.</div>}
+    {slotAktif.length > 0 && !bolehUpload && <div className="banner amaran" role="status"><strong>Hantar sekaligus belum boleh.</strong> {[belumDijana ? belumDijana + ' slot belum dijana' : '', belumLengkap ? belumLengkap + ' RPH belum Lengkap' : ''].filter(Boolean).join(' dan ')}. Lengkapkan semua RPH minggu ini dahulu.</div>}
     {!senarai.length && <div className="banner kosong">Belum ada slot jadual mengajar. <button className="pautan" onClick={() => k.buka('jadual')}>Tetapkan jadual →</button></div>}
 
     <div className="baris-alat">

@@ -162,9 +162,10 @@ export type JulatProgram = { id?: string; nama: string; mula: string; tamat: str
 export function programPada<T extends JulatProgram>(tarikh: string, senarai: T[] = []): T | undefined {
   return senarai.find(p => p.mula <= tarikh && tarikh <= p.tamat)
 }
-/** RPH hari khas: minggu orientasi, tarikh peperiksaan atau program sekolah (SK dan SP tidak wajib untuk Lengkap). */
+/** RPH hari tanpa PdP: hari cuti, minggu orientasi, tarikh peperiksaan atau program sekolah (elemen dan kurikulum tidak wajib). */
 export function hariKhas(tarikh: string, senarai: TarikhPeperiksaan[], program: JulatProgram[] = []): boolean {
-  return mingguBagiTarikh(tarikh)?.jenis === 'orientasi' || !!peperiksaanPada(tarikh, senarai) || !!programPada(tarikh, program)
+  const m = mingguBagiTarikh(tarikh)
+  return m?.jenis === 'orientasi' || m?.jenis === 'cuti' || (!!m && tarikhCutiSemua(m).includes(tarikh)) || !!peperiksaanPada(tarikh, senarai) || !!programPada(tarikh, program)
 }
 export function peperiksaanMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan[] {
   return senarai.filter(p => p.mula <= tambahHari(m.tamat, 2) && m.mula <= p.tamat)

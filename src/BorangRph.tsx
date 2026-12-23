@@ -16,8 +16,6 @@ import { kurikulumSlot as kurikulumBagiSlot, slotMinggu, TEMPAT_LALAI } from './
 import { elemenKosong, elemenSesuai } from './elemenRph.ts'
 
 const semuaSp = Object.values(spRpt)
-/** Baris aktiviti templat tanpa tanda "-" di hadapan (sama seperti dalam RPH yang dijana). */
-const bersihAkt = (t: string) => t.replace(/^[-\s]+/, '').trim()
 const bidangLatin = ['Al-Quran', 'Hadis', 'Akidah', 'Fikah', 'Sirah', 'Akhlak']
 
 function kumpulAktiviti(senarai: string[]): { tajuk: string; item: string[] }[] {
@@ -63,7 +61,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const pelajaran = pelajaranTemplat[r.tingkatan]
   const [pelNo, setPelNo] = useState<number | undefined>(() => cariPelajaran(asal.tingkatan, asal.sk, asal.tajuk)?.no)
   const pel = pelajaran?.find(p => p.no === pelNo)
-  const barisAda = (kunci: 'sp' | 'objektif' | 'aktiviti', teks: string) => r[kunci].split('\n').map(l => l.trim()).includes(teks.trim())
+  const barisAda = (kunci: 'sp' | 'objektif', teks: string) => r[kunci].split('\n').map(l => l.trim()).includes(teks.trim())
   const aktivitiTemplat = aktivitiBagi(r.tingkatan)
   /** Hari khas (orientasi, peperiksaan, ujian, program sekolah): SK dan SP tidak wajib untuk Lengkap. */
   const khas = hariKhas(r.tarikh, tarikhPeperiksaan(k.operasi.peperiksaan), k.operasi.program) || (topikLainTemplat[r.tingkatan] ?? []).includes(r.tajuk.trim())
@@ -318,13 +316,10 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
             </Kumpulan>
             <Kumpulan label={medan.aktiviti} lebar>
               <SenaraiBaris label="Aktiviti" nilai={r.aktiviti} ubah={v => ubah('aktiviti', v)} />
-              <details className="tick-aktiviti"><summary>Tanda aktiviti daripada senarai template ({aktivitiTemplat.flatMap(g => g.item).filter(i => barisAda('aktiviti', bersihAkt(i))).length} ditanda)</summary>
-                {aktivitiTemplat.map(g => <div key={g.tajuk} className="bidang-sp">
-                  <p><b>{g.tajuk}</b></p>
-                  {g.item.filter(i => bersihAkt(i) && !/:\s*$/.test(i)).map(i => <label key={i} className="pilihan-sp" dir="rtl">
-                    <input type="checkbox" checked={barisAda('aktiviti', bersihAkt(i))} onChange={e => ubah('aktiviti', pilihSp(r.aktiviti, bersihAkt(i), e.target.checked))} />{bersihAkt(i)}</label>)}
-                </div>)}
-              </details>
+              <select className="tambah-baris" value="" onChange={e => { const v = e.target.value; if (v) ubah('aktiviti', r.aktiviti.trim() ? r.aktiviti.trim() + '\n' + v : v) }}>
+                <option value="">＋ Tambah aktiviti daripada senarai template</option>
+                {aktivitiTemplat.map(g => <optgroup key={g.tajuk} label={g.tajuk}>{g.item.map(i => <option key={i} value={i}>{i}</option>)}</optgroup>)}
+              </select>
             </Kumpulan>
           </div>
         </fieldset>
@@ -345,7 +340,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
 
       <footer className="kaki-borang">
         {ralat ? <p role="alert">{ralat}</p> : r.status === 'Lengkap' && kurang.length > 0 && <p className="belum-isi">Belum diisi: {kurang.map(m => medan[m]).join(', ')}</p>}
-        {khas && <p className="nota-khas">Hari tanpa PdP (orientasi / peperiksaan / program): bidang, SK, SP, objektif, kriteria dan elemen RPH tidak wajib. Topik dan aktiviti sahaja untuk Lengkap.</p>}
+        {khas && <p className="nota-khas">Hari tanpa PdP (cuti / orientasi / peperiksaan / program): bidang, SK, SP, objektif, kriteria dan elemen RPH tidak wajib. Topik dan aktiviti sahaja untuk Lengkap.</p>}
         <label className="status-borang">Status<select value={r.status} onChange={e => setR({ ...r, status: e.target.value as Status })}><option>Draf</option><option>Belum lengkap</option><option>Lengkap</option></select></label>
         <button type="button" className="btn-garis" onClick={() => k.pratonton({ ...r })}><Eye size={16} />Pratonton</button>
         <button className="btn-utama" disabled={sibuk}><Save size={16} />{sibuk ? 'Menyimpan…' : 'Simpan RPH'}</button>

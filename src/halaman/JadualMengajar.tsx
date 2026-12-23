@@ -78,7 +78,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
 
     <section className="kad">
       <div className="kepala-kad"><h3 className="tajuk-ikon"><PartyPopper size={18} />Program sekolah</h3><button className="btn-garis" onClick={() => setBorang(awal('program'))}>+ Program</button></div>
-      <p className="redup kecil">Hari sukan, lawatan, majlis dan lain-lain. Pada tarikh ini RPH tidak wajib: slot tidak dikira belum dijana, upload sekaligus tidak menunggu, dan tiada peringatan RPH.</p>
+      <p className="redup kecil">Hari sukan, lawatan, majlis dan lain-lain. Pada tarikh ini RPH tidak wajib: slot tidak dikira belum dijana, hantar sekaligus tidak menunggu, dan tiada peringatan RPH.</p>
       {!program.length && <p className="redup">Belum ada program.</p>}
       <ul className="senarai-baris">{program.map(p => <li key={p.id}>
         <strong dir="auto">{p.nama}</strong><span className="redup">{julatTarikh(p.mula, p.tamat)}{mingguBagiTarikh(p.mula) ? ' · Minggu ' + mingguBagiTarikh(p.mula)!.minggu : ''}</span>

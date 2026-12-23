@@ -48,7 +48,7 @@ export function PratontonRph({ k, rekod, tutup }: { k: Konteks; rekod: Rph; tutu
           {rekod.id && <button className="btn-garis" onClick={() => { tutup(); k.edit(rekod) }}><Pencil size={16} />Edit</button>}
           <button className="btn-garis" disabled={!hasil || sibuk} onClick={() => eksport('docx')}><FileText size={16} />Word</button>
           <button className="btn-utama" disabled={!hasil || sibuk} onClick={() => eksport('pdf')}><FileDown size={16} />PDF</button>
-          {rekod.id && rekod.status === 'Lengkap' && <button className="btn-garis" disabled={!hasil || sibuk} onClick={simpanDrive}><CloudUpload size={16} />Drive</button>}
+          {rekod.id && rekod.status === 'Lengkap' && <button className="btn-garis" disabled={!hasil || sibuk} onClick={simpanDrive}><CloudUpload size={16} />Hantar GDrive</button>}
         </div>
       </header>
       {ralat && <p role="alert" className="ralat-blok">{ralat}</p>}

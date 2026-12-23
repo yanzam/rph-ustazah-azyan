@@ -51,3 +51,10 @@ test('Hari tanpa PdP (orientasi / program): elemen kosong dan status Lengkap', (
   for (const m of medanElemen) assert.equal(p[m], '', m)
   assert.equal(p.status, 'Lengkap')
 })
+
+test('Hari cuti: elemen dan kurikulum kosong', () => {
+  const m = senaraiMinggu.find(x => x.jenis !== 'cuti' && x.minggu === 3)
+  const r = janaRph(slot4, m, '2027-01-22', 'x', 28, undefined, kurikulumRpt('4', m, pep))
+  for (const k of medanElemen) assert.equal(r[k], '', k)
+  assert.equal(r.sp, '')
+})

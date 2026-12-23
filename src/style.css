@@ -533,7 +533,12 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .kunci-ai input { flex: 1 1 14rem; }
 .nota-ai { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .82rem; display: grid; gap: .3rem; }
 .nota-ai a { display: inline-flex; align-items: center; gap: .2rem; }
-.tick-aktiviti { border: 1px solid #ece4f7; border-radius: .6rem; padding: .4rem .6rem; background: #fcfaff; }
-.tick-aktiviti > summary { cursor: pointer; font-size: .9rem; color: #6b5a8e; padding: .2rem 0; }
-.tick-aktiviti[open] > summary { margin-bottom: .4rem; }
-.tick-aktiviti .bidang-sp p { margin: .4rem 0 .2rem; font-size: .85rem; }
+.status-minggu { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.status-minggu li { display: grid; justify-items: center; gap: .1rem; padding: .45rem .2rem; border-radius: .6rem; background: #f6f2fb; text-align: center; }
+.status-minggu b { font-size: 1.15rem; line-height: 1.1; }
+.status-minggu span { font-size: .72rem; color: #6b6280; }
+.status-minggu .draf b { color: #8a8299; }
+.status-minggu .belum-lengkap { background: #fff6e6; } .status-minggu .belum-lengkap b { color: #b7791f; }
+.status-minggu .lengkap { background: #eef7f0; } .status-minggu .lengkap b { color: #2f855a; }
+.status-minggu .hantar { background: #ecf3fd; } .status-minggu .hantar b { color: #2b6cb0; }
+.kad-hero .jarak-atas { margin-top: .9rem; }

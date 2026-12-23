@@ -4,6 +4,7 @@ import type { Konteks } from '../Ruang.tsx'
 import gambarUstazah from '../aset-rph/ustazah-azyan.webp'
 import { formatTarikh, hariDalamMinggu, jenisMinggu, julatMinggu, namaHari, labelJenis, mingguSemasa, namaCuti, peperiksaanMinggu, senaraiPeristiwa, spMinggu, tambahHari, tarikhHariIni, tarikhPeperiksaan } from '../minggu.ts'
 import { slotMinggu } from './JanaRph.tsx'
+import { statusDrive } from '../DriveRph.tsx'
 import { warnaKelas } from '../warnaKelas.ts'
 import { RptUtama } from '../RptUtama.tsx'
 
@@ -11,6 +12,16 @@ export function Utama({ k }: { k: Konteks }) {
   const semasa = mingguSemasa()
   const slot = slotMinggu(k, semasa)
   const belum = slot.filter(s => !s.rekod && !s.cuti && !s.program)
+  // Status RPH minggu ini. Hantar = PDF terkini sudah dihantar ke Google Drive.
+  const dijana = slot.filter(s => s.rekod)
+  const dihantar = (s: typeof slot[number]) => !!s.rekod && statusDrive(s.rekod) === 'terkini'
+  const kiraan = [
+    { label: 'Draf', kelas: 'draf', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Draf').length },
+    { label: 'Belum lengkap', kelas: 'belum-lengkap', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Belum lengkap').length },
+    { label: 'Lengkap', kelas: 'lengkap', n: dijana.filter(s => !dihantar(s) && s.rekod!.status === 'Lengkap').length },
+    { label: 'Hantar', kelas: 'hantar', n: dijana.filter(dihantar).length },
+  ]
+  const tunggu = dijana.filter(s => !dihantar(s))
   const sp = spMinggu(semasa, tarikhPeperiksaan(k.operasi.peperiksaan))
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const ujian = peperiksaanMinggu(semasa, pep)
@@ -30,6 +41,11 @@ export function Utama({ k }: { k: Konteks }) {
       <ul className="senarai-hero">{belum.slice(0, 5).map(s => <li key={s.slot.id + s.tarikh}>
         <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
         <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)}</small></span>
+      </li>)}</ul>
+      <p className="kecil-terang jarak-atas">MENUNGGU DIHANTAR · {tunggu.length}</p>
+      <ul className="senarai-hero">{tunggu.slice(0, 5).map(s => <li key={s.slot.id + s.tarikh}>
+        <span className="masa-hero"><small>{s.hariPendek}</small>{s.slot.mula}</span>
+        <span><strong>Pendidikan Islam</strong><small>{labelKelas(s.slot.tingkatan, s.slot.kelas)} · {s.rekod!.status}</small></span>
       </li>)}</ul>
       <img className="hero-gambar" src={gambarUstazah} alt="" width={460} height={717} decoding="async" />
     </section>
@@ -55,6 +71,7 @@ export function Utama({ k }: { k: Konteks }) {
         <p className="kad-label"><CalendarCheck size={15} />MINGGU SAYA</p>
         <h3 className="besar">{slot.length ? `${slot.length - belum.length} / ${slot.length} RPH` : '—'}</h3>
         <p className="redup">{semasa.jenis === 'cuti' ? 'Minggu cuti. Selamat bercuti, ustazah.' : 'RPH telah dijana untuk minggu ini.'}</p>
+        <ul className="status-minggu">{kiraan.map(c => <li key={c.label} className={c.kelas}><b>{c.n}</b><span>{c.label}</span></li>)}</ul>
       </section>
     </div>
 

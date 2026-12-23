@@ -22,14 +22,14 @@ export function LihatDrive({ url, label = 'Lihat Drive', tajuk }: { url: string;
   return <a className="btn-drive lihat" href={url} target="_blank" rel="noreferrer" title={tajuk}><ExternalLink size={14} />{label}</a>
 }
 
-/** Butang "Upload Drive" jika belum dimuat naik; "Lihat Drive" jika sudah. */
+/** Butang "Hantar GDrive" jika belum dimuat naik; "Lihat Drive" jika sudah. */
 export function ButangDrive({ k, r }: { k: Konteks; r: Rph }) {
   const [sibuk, setSibuk] = useState(false)
   const status = statusDrive(r)
   const lengkap = r.status === 'Lengkap'
   async function upload() {
     setSibuk(true)
-    try { await uploadRph(k, r); k.maklum('PDF dimuat naik ke Google Drive.') }
+    try { await uploadRph(k, r); k.maklum('RPH dihantar ke Google Drive.') }
     catch (error) { k.maklum(error instanceof Error ? error.message : 'Muat naik gagal.', true) }
     finally { setSibuk(false) }
   }
@@ -37,7 +37,7 @@ export function ButangDrive({ k, r }: { k: Konteks; r: Rph }) {
   return <span className="kumpulan-drive">
     {status !== 'belum' && <LihatDrive url={r.drive!.url} tajuk={tajukLihat} />}
     {status !== 'terkini' && <button className="btn-drive" disabled={sibuk || !lengkap}
-      title={lengkap ? (status === 'lapuk' ? 'RPH diubah selepas dimuat naik' : 'Muat naik PDF ke Google Drive') : 'Tandakan RPH sebagai Lengkap dahulu'}
-      onClick={upload}><CloudUpload size={14} />{sibuk ? 'Memuat naik…' : status === 'lapuk' ? 'Upload semula' : 'Upload Drive'}</button>}
+      title={lengkap ? (status === 'lapuk' ? 'RPH diubah selepas dimuat naik' : 'Hantar PDF ke Google Drive') : 'Tandakan RPH sebagai Lengkap dahulu'}
+      onClick={upload}><CloudUpload size={14} />{sibuk ? 'Menghantar…' : status === 'lapuk' ? 'Hantar semula' : 'Hantar GDrive'}</button>}
   </span>
 }
