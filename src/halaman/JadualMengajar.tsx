@@ -58,7 +58,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         {jadual.filter(s => s.hari === h).sort((a, b) => a.mula.localeCompare(b.mula)).map(s => {
           const c = kelasBagi(s.kelasId)
           return <button key={s.id} className="blok-slot" style={c ? warnaKelas(kelas, c.tingkatan, c.nama) : undefined} onClick={() => setBorang(awal('jadual', { id: s.id, hari: s.hari, kelasId: s.kelasId, mula: s.mula, tamat: s.tamat }))}>
-            <small>{s.mula}–{s.tamat} · {tempoh(s.mula, s.tamat)} min</small><strong>Pendidikan Islam</strong><span>{c ? labelKelas(c.tingkatan, c.nama) : 'Kelas dipadam'}</span>
+            <span className="masa-blok"><b>{s.mula}–{s.tamat}</b><small>{tempoh(s.mula, s.tamat)} min</small></span><span className="kelas-blok">{c ? labelKelas(c.tingkatan, c.nama) : 'Kelas dipadam'}</span><small className="subjek-blok">Pendidikan Islam</small>
           </button>
         })}
       </section>)}

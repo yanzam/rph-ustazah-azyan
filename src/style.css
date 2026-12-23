@@ -496,3 +496,13 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .pelajaran-rpt { grid-template-columns: 9rem 1fr !important; }
 .nama-pelajaran { margin: 0 0 .35rem; font-weight: 600; color: var(--plum-gelap); font-size: .9rem; }
 @media (max-width: 640px) { .pelajaran-rpt { grid-template-columns: 1fr !important; } }
+/* Jadual mingguan: masa diserlahkan, subjek dikecilkan */
+.blok-slot { gap: .3rem; }
+.blok-slot .masa-blok { display: inline-flex; align-items: baseline; gap: .35rem; justify-self: start; padding: .2rem .5rem; border-radius: .45rem; background: var(--plum); background: color-mix(in srgb, var(--kelas-tepi, var(--plum)) 45%, var(--kelas-teks, #000)); color: #fff; }
+.blok-slot .masa-blok b { font-size: .85rem; font-weight: 700; letter-spacing: .01em; }
+.blok-slot .masa-blok small { font-size: .68rem; color: #ffffffd9; }
+.blok-slot .kelas-blok { font-size: .82rem; font-weight: 600; color: var(--kelas-teks, inherit); }
+.blok-slot .subjek-blok { font-size: .68rem; color: var(--redup); }
+.blok-slot .masa-blok { justify-self: stretch; justify-content: space-between; flex-wrap: wrap; row-gap: 0; }
+.blok-slot .masa-blok b { color: #fff; white-space: nowrap; }
+.blok-slot .masa-blok small { color: #ffffffcc; white-space: nowrap; }
