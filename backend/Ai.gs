@@ -6,8 +6,8 @@
 // Free tier: gunakan kunci API daripada Google AI Studio bagi projek TANPA akaun pengebilan (billing).
 // Had tambahan di bawah memastikan penggunaan kekal jauh di bawah kuota percuma.
 
-// Model ringan dahulu: paling pantas dan kuota percuma paling besar.
-const MODEL_AI_ = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.6-flash'];
+// gemini-3.6-flash dahulu (model ringan kerap memulangkan senarai kosong); yang lain sebagai sandaran apabila kuota habis.
+const MODEL_AI_ = ['gemini-3.6-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
 const MASA_AI_MS_ = 100000;
 const HAD_AI_HARIAN_ = 40;
 const HAD_AI_MINIT_ = 5;
@@ -40,7 +40,21 @@ function teksAi_(v, had) {
   return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, had) : '';
 }
 function senaraiAi_(v, hadItem, hadTeks) {
+  if (typeof v === 'string') v = v.split(/\n|،|,/);
   return Array.isArray(v) ? v.map(x => teksAi_(x, hadTeks)).filter(Boolean).slice(0, hadItem) : [];
+}
+// Padanan longgar dengan senarai pilihan templat (abaikan ruang, tanda petik dan baris kosong); pulangkan teks asal pilihan.
+function padanPilihan_(nilai, pilihan) {
+  if (!pilihan.length) return nilai;
+  const n = s => String(s).replace(/["'“”‘’\s\u200c\u200d]/g, '');
+  const peta = {};
+  pilihan.forEach(p => { peta[n(p)] = p; });
+  const hasil = [];
+  nilai.forEach(v => {
+    const p = peta[n(v)] || pilihan.find(x => n(x) && (n(v).indexOf(n(x)) >= 0 || n(x).indexOf(n(v)) >= 0) && n(v).length >= 2);
+    if (p && hasil.indexOf(p) < 0) hasil.push(p);
+  });
+  return hasil;
 }
 
 function janaAi_(body, store) {
@@ -63,16 +77,16 @@ function janaAi_(body, store) {
   const pilihan = {};
   ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai', 'rujukan'].forEach(m => { pilihan[m] = senaraiAi_((d.pilihan || {})[m], 40, 120); });
 
-  const sifat = { kriteria: { type: 'array', items: { type: 'string' } }, aktiviti: { type: 'array', items: { type: 'string' } } };
+  const sifat = { kriteria: { type: 'array', items: { type: 'string' }, minItems: 1 }, aktiviti: { type: 'array', items: { type: 'string' }, minItems: 5, maxItems: 10 } };
   // Tanpa enum (senarai Jawi panjang melambatkan Gemini); pilihan ditapis semula selepas jawapan diterima.
-  Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: { type: 'string' } }; });
+  Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 3 }; });
   sifat.tp = { type: 'string', enum: ['1', '2', '3', '4', '5', '6'] };
   const skema = { type: 'object', properties: sifat, required: Object.keys(sifat) };
 
   const arahan = [
     'Anda pembantu guru Pendidikan Islam sekolah menengah di Malaysia (KSSM / DK 2027, KPM).',
     'Sediakan bahagian RPH berdasarkan data kurikulum di bawah SAHAJA. Jangan ubah, tambah atau reka SK, SP atau objektif.',
-    'Semua teks dalam tulisan Jawi, gaya bahasa RPH rasmi.',
+    'Semua teks dalam tulisan Jawi, gaya bahasa RPH rasmi. WAJIB isi SEMUA medan; jangan pulangkan senarai kosong.',
     'kriteria: satu kriteria kejayaan bagi setiap objektif, mengikut turutan objektif, setiap satu bermula dengan "داڤت".',
     'aktiviti: 5 hingga 8 baris mengikut turutan Induksi, Langkah 1, Langkah 2 (dan Amali/Hafazan jika sesuai), Penutup.',
     'Setiap baris aktiviti MESTI diambil daripada SENARAI AKTIVITI TEMPLAT; boleh disesuaikan sedikit dengan menyebut tajuk atau bahan pelajaran ini, tetapi jangan reka aktiviti baharu. Jangan letak nombor atau tanda "-" di depan.',
@@ -124,7 +138,10 @@ function janaAi_(body, store) {
         // Jawapan tidak lengkap / tidak sah: cuba model seterusnya.
         if (!hasil || typeof hasil !== 'object') { akhir = 'baca:' + (sebab || 'format'); break; }
         const ai = { kriteria: senaraiAi_(hasil.kriteria, 12, 400), aktiviti: senaraiAi_(hasil.aktiviti, 12, 400) };
-        Object.keys(pilihan).forEach(m => { ai[m] = senaraiAi_(hasil[m], 5, 120).filter(v => !pilihan[m].length || pilihan[m].indexOf(v) >= 0); });
+        Object.keys(pilihan).forEach(m => { ai[m] = padanPilihan_(senaraiAi_(hasil[m], 5, 120), pilihan[m]); });
+        // Jawapan separuh kosong (model ringan kadangkala memulangkan senarai kosong): cuba model seterusnya.
+        const elemenAda = Object.keys(pilihan).filter(m => ai[m].length).length;
+        if (ai.aktiviti.length < 3 || !ai.kriteria.length || elemenAda < Object.keys(pilihan).length - 2) { akhir = 'baca:kosong'; break; }
         if (/^[1-6]$/.test(String(hasil.tp))) ai.tp = String(hasil.tp);
         return { ai, model, kiraan: k.kiraan + 1, had: HAD_AI_HARIAN_ };
       }

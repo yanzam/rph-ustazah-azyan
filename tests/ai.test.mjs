@@ -39,7 +39,7 @@ test('Backend janaAi_: hibrid, had dan model sandaran', () => {
   const store = { getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v), deleteProperty: k => prop.delete(k) }
   const urusAi_ = new Function(...Object.keys(g), kod + '\nreturn urusAi_')(...Object.values(g))
   const data = { tingkatan: '1', bidang: 'B', tajuk: 'T', sk: 'SK', sp: '1.1.1 SP', objektif: 'O1', minit: 60, aktiviti: ['INDUKSI', 'a1'], pilihan }
-  const isi = JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kriteria: ['داڤت O1'], aktiviti: ['a1'], peta: ['بولتن', 'X'], aras: [], kbat: [], pentaksiran: [], pak21: [], emk: [], bbm: [], nilai: [] }) }] } }] })
+  const isi = JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kriteria: ['داڤت O1'], aktiviti: ['a1', 'a2', 'a3'], peta: ['بولتن', 'X'], aras: ['مڠيڠتي '], kbat: ['k'], pentaksiran: ['"کوءيز"'], pak21: ['p'], emk: ['e'], bbm: ['b'], nilai: ['n'], rujukan: ['r'] }) }] } }] })
   // model pertama 429 (kuota percuma habis) → model sandaran
   jawapan = [[429, '{}'], [200, isi]]
   const h = urusAi_({ action: 'ai.jana', data }, store)
@@ -61,6 +61,16 @@ test('Backend janaAi_: hibrid, had dan model sandaran', () => {
   assert.deepEqual(h2.ai.kriteria, ['داڤت O1'])
   jawapan = [[200, potong], [200, potong], [200, potong]]
   assert.match(urusAi_({ action: 'ai.jana', data }, store).error, /MAX_TOKENS/)
+  panggilan.length = 2
+  assert.deepEqual(h.ai.aras, ['مڠيڠتي'])
+  assert.deepEqual(h.ai.pentaksiran, ['کوءيز'])
+  // jawapan senarai kosong → model seterusnya
+  const kosong = JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kriteria: [], aktiviti: [], peta: [] }) }] } }] })
+  prop.set('AI_KIRAAN', '2027-01-11|0'); cache.clear()
+  jawapan = [[200, kosong], [200, isi]]
+  assert.equal(urusAi_({ action: 'ai.jana', data }, store).model, 'gemini-flash-latest')
+  const skema = JSON.parse(panggilan.at(-1).opt.payload).generationConfig.responseJsonSchema
+  assert.equal(skema.properties.aktiviti.minItems, 5)
   panggilan.length = 2
   // tanpa SP / objektif: tidak memanggil Gemini
   assert.ok(urusAi_({ action: 'ai.jana', data: { ...data, sp: '' } }, store).error)
