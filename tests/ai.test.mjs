@@ -59,3 +59,19 @@ test('Backend janaAi_: hibrid, had dan model sandaran', () => {
   // kunci tidak pernah dipulangkan
   assert.ok(!JSON.stringify(urusAi_({ action: 'ai.status' }, store)).includes('kkkk'))
 })
+
+test('Backend ai.kunci: terima format kunci baharu dan uji dengan Google', () => {
+  const kod = readFileSync(new URL('../backend/Ai.gs', import.meta.url), 'utf8')
+  const prop = new Map()
+  let status = 200
+  const g = { Utilities: {}, CacheService: {}, UrlFetchApp: { fetch: (url, opt) => { assert.ok(!url.includes('key=')); return { getResponseCode: () => status } } } }
+  const store = { getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v), deleteProperty: k => prop.delete(k) }
+  const urusAi_ = new Function(...Object.keys(g), kod + '\nreturn urusAi_')(...Object.values(g))
+  assert.equal(urusAi_({ action: 'ai.kunci', kunci: '  AQ.Ab8RN6Kx-yz_0123456789abcdefghij  ' }, store).aktif, true)
+  assert.equal(prop.get('GEMINI_KEY'), 'AQ.Ab8RN6Kx-yz_0123456789abcdefghij')
+  assert.equal(urusAi_({ action: 'ai.kunci', kunci: 'AIza' + 'x'.repeat(35) }, store).aktif, true)
+  assert.match(urusAi_({ action: 'ai.kunci', kunci: 'AIza xxx xxx xxx xxx xxx xxx' }, store).error, /ruang/)
+  status = 400
+  assert.match(urusAi_({ action: 'ai.kunci', kunci: 'AIza' + 'y'.repeat(35) }, store).error, /ditolak/)
+  assert.equal(prop.get('GEMINI_KEY'), 'AIza' + 'x'.repeat(35))
+})

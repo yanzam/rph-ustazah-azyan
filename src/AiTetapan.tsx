@@ -32,7 +32,7 @@ export function AiTetapan({ k }: { k: Konteks }) {
     <label className="medan"><span>{status?.aktif ? 'Tukar kunci API' : 'Kunci Gemini API'}</span>
       <div className="kunci-ai">
         <input type="password" autoComplete="off" spellCheck={false} placeholder="Tampal kunci daripada Google AI Studio" value={kunci} onChange={e => setKunci(e.target.value)} />
-        <button type="button" className="btn-utama kecil" disabled={sibuk || !kunci.trim()} onClick={() => void simpan(kunci.trim())}>Simpan</button>
+        <button type="button" className="btn-utama kecil" disabled={sibuk || !kunci.trim()} onClick={() => void simpan(kunci.replace(/\s+/g, ''))}>Simpan</button>
         {status?.aktif && <button type="button" className="btn-garis kecil bahaya" disabled={sibuk} onClick={() => void simpan('')}>Padam</button>}
       </div>
     </label>

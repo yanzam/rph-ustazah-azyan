@@ -15,9 +15,14 @@ function urusAi_(body, store) {
   if (body.action === 'ai.kunci') {
     const kunci = typeof body.kunci === 'string' ? body.kunci.trim() : '';
     if (!kunci) { store.deleteProperty('GEMINI_KEY'); return { aktif: false }; }
-    if (!/^[A-Za-z0-9_\-]{30,80}$/.test(kunci)) return { error: 'Format kunci API tidak sah.' };
+    // Format kunci Google berubah dari semasa ke semasa (contoh "AIza…" atau "AQ.…"); terima aksara boleh cetak tanpa ruang.
+    if (!/^[\x21-\x7E]{20,200}$/.test(kunci)) return { error: 'Kunci API tidak sah: pastikan tiada ruang atau baris baharu.' };
+    // Uji kunci terus dengan Google (senarai model, tidak menggunakan kuota jana).
+    const uji = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { muteHttpExceptions: true, headers: { 'x-goog-api-key': kunci } });
+    const kod = uji.getResponseCode();
+    if (kod === 400 || kod === 401 || kod === 403) return { error: 'Kunci ditolak oleh Google (' + kod + '). Salin semula kunci penuh daripada Google AI Studio.' };
     store.setProperty('GEMINI_KEY', kunci);
-    return { aktif: true };
+    return { aktif: true, diuji: kod === 200 };
   }
   if (body.action === 'ai.jana') return janaAi_(body, store);
   return { error: 'Tindakan tidak dikenali.' };
