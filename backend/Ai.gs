@@ -6,7 +6,9 @@
 // Free tier: gunakan kunci API daripada Google AI Studio bagi projek TANPA akaun pengebilan (billing).
 // Had tambahan di bawah memastikan penggunaan kekal jauh di bawah kuota percuma.
 
-const MODEL_AI_ = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+// Model ringan dahulu: paling pantas dan kuota percuma paling besar.
+const MODEL_AI_ = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.6-flash'];
+const MASA_AI_MS_ = 100000;
 const HAD_AI_HARIAN_ = 40;
 const HAD_AI_MINIT_ = 5;
 
@@ -62,7 +64,8 @@ function janaAi_(body, store) {
   ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai'].forEach(m => { pilihan[m] = senaraiAi_((d.pilihan || {})[m], 40, 120); });
 
   const sifat = { kriteria: { type: 'array', items: { type: 'string' } }, aktiviti: { type: 'array', items: { type: 'string' } } };
-  Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: pilihan[m].length ? { type: 'string', enum: pilihan[m] } : { type: 'string' } }; });
+  // Tanpa enum (senarai Jawi panjang melambatkan Gemini); pilihan ditapis semula selepas jawapan diterima.
+  Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: { type: 'string' } }; });
   const skema = { type: 'object', properties: sifat, required: Object.keys(sifat) };
 
   const arahan = [
@@ -92,10 +95,13 @@ function janaAi_(body, store) {
 
   cache.put('ai:minit', String(minit + 1), 60);
   let akhir = '';
+  const mula = Date.now();
   for (const model of MODEL_AI_) {
+    if (Date.now() - mula > MASA_AI_MS_) { akhir = 'masa'; break; }
     for (const denganSkema of [true, false]) {
-      const config = { responseMimeType: 'application/json', temperature: 0.4 };
-      if (denganSkema) config.responseJsonSchema = skema;
+      const config = { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 8192 };
+      // Tanpa "thinking" supaya jawapan pantas; jika model menolak tetapan ini (400), cuba semula tanpanya.
+      if (denganSkema) { config.responseJsonSchema = skema; config.thinkingConfig = { thinkingBudget: 0 }; }
       const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         headers: { 'x-goog-api-key': kunci },
@@ -104,12 +110,17 @@ function janaAi_(body, store) {
       const kod = res.getResponseCode();
       if (kod === 200) {
         store.setProperty('AI_KIRAAN', k.hari + '|' + (k.kiraan + 1));
-        let hasil;
+        let hasil = null, sebab = '';
         try {
           const json = JSON.parse(res.getContentText());
-          const teks = ((((json.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
-          hasil = JSON.parse(teks.replace(/^```(?:json)?\s*|\s*```$/g, ''));
-        } catch (e) { return { error: 'Jawapan AI tidak dapat dibaca. Cuba lagi.' }; }
+          const calon = (json.candidates || [])[0] || {};
+          sebab = calon.finishReason || (json.promptFeedback || {}).blockReason || '';
+          const teks = ((calon.content || {}).parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+          const a = teks.indexOf('{'), b = teks.lastIndexOf('}');
+          if (a >= 0 && b > a) hasil = JSON.parse(teks.slice(a, b + 1));
+        } catch (e) { hasil = null; }
+        // Jawapan tidak lengkap / tidak sah: cuba model seterusnya.
+        if (!hasil || typeof hasil !== 'object') { akhir = 'baca:' + (sebab || 'format'); break; }
         const ai = { kriteria: senaraiAi_(hasil.kriteria, 12, 400), aktiviti: senaraiAi_(hasil.aktiviti, 12, 400) };
         Object.keys(pilihan).forEach(m => { ai[m] = senaraiAi_(hasil[m], 5, 120).filter(v => !pilihan[m].length || pilihan[m].indexOf(v) >= 0); });
         return { ai, model, kiraan: k.kiraan + 1, had: HAD_AI_HARIAN_ };
@@ -120,6 +131,8 @@ function janaAi_(body, store) {
       if (!(kod === 400 && denganSkema)) break;
     }
   }
+  if (akhir.indexOf('baca:') === 0) return { error: 'Jawapan AI tidak lengkap (' + akhir.slice(5) + '). Cuba lagi.' };
+  if (akhir === 'masa') return { error: 'Gemini mengambil masa terlalu lama. Cuba lagi sebentar.' };
   if (akhir === '429') return { error: 'Kuota percuma Gemini telah habis buat masa ini. Cuba lagi kemudian.' };
   return { error: 'Gemini tidak dapat menjana sekarang (' + akhir + '). Cuba lagi kemudian.' };
 }

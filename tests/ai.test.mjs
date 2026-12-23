@@ -43,13 +43,25 @@ test('Backend janaAi_: hibrid, had dan model sandaran', () => {
   // model pertama 429 (kuota percuma habis) → model sandaran
   jawapan = [[429, '{}'], [200, isi]]
   const h = urusAi_({ action: 'ai.jana', data }, store)
-  assert.equal(h.model, 'gemini-3.6-flash')
+  assert.equal(h.model, 'gemini-flash-latest')
+  assert.equal(JSON.parse(panggilan[0].opt.payload).generationConfig.thinkingConfig.thinkingBudget, 0)
+  assert.ok(!JSON.stringify(JSON.parse(panggilan[0].opt.payload).generationConfig.responseJsonSchema).includes('enum'))
   assert.deepEqual(h.ai.peta, ['بولتن'])
   assert.equal(panggilan[0].opt.headers['x-goog-api-key'], 'k'.repeat(39))
   assert.ok(!panggilan[0].url.includes('key='), 'kunci tidak dalam URL')
   const prompt = JSON.parse(panggilan[1].opt.payload).contents[0].parts[0].text
   assert.ok(prompt.includes('1.1.1 SP') && prompt.includes('Jangan ubah'))
   assert.equal(prop.get('AI_KIRAAN'), '2027-01-11|1')
+  // jawapan terpotong pada model pertama → model seterusnya; teks di luar JSON diabaikan
+  const potong = JSON.stringify({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"kriteria": ["دا' }] } }] })
+  const berbalut = JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Berikut:\n' + JSON.parse(JSON.parse(isi).candidates[0].content.parts[0].text) && JSON.parse(isi).candidates[0].content.parts[0].text }] } }] })
+  jawapan = [[200, potong], [200, berbalut]]
+  const h2 = urusAi_({ action: 'ai.jana', data }, store)
+  assert.equal(h2.model, 'gemini-flash-latest')
+  assert.deepEqual(h2.ai.kriteria, ['داڤت O1'])
+  jawapan = [[200, potong], [200, potong], [200, potong]]
+  assert.match(urusAi_({ action: 'ai.jana', data }, store).error, /MAX_TOKENS/)
+  panggilan.length = 2
   // tanpa SP / objektif: tidak memanggil Gemini
   assert.ok(urusAi_({ action: 'ai.jana', data: { ...data, sp: '' } }, store).error)
   // had harian
