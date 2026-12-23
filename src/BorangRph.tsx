@@ -49,7 +49,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const slotHari = slotPadaTarikh(r.tarikh, slotRph(k.operasi))
   const minit = tempoh(r.mula, r.tamat)
   const kodDipilih = useMemo(() => new Set(r.sp.split('\n').map(l => l.trim().split(' ')[0]).filter(kod => spRpt[kod])), [r.sp])
-  const spCadangan = spMinggu(minggu)
+  const spCadangan = spMinggu(minggu, tarikhPeperiksaan(k.operasi.peperiksaan))
   const topik = topikKurikulum(k.dskp, r.tingkatan, r.bidang)
   const standard = topik.find(item => item.tajuk === r.tajuk && item.sk === r.sk)
   const pelajaran = pelajaranTemplat[r.tingkatan]

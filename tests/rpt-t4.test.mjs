@@ -46,3 +46,25 @@ test('RPT Tingkatan 4 berganjak apabila tarikh peperiksaan berubah', () => {
   assert.ok(di(panjang, 44).lebihan)
   assert.equal(di(panjang, 44).pelajaran.length, 4)
 })
+
+test('RPT Tingkatan 1 berganjak ikut tarikh peperiksaan', async () => {
+  const { agihanSpT1, tarikhPeperiksaan: tp, senaraiMinggu } = await import('../src/minggu.ts')
+  const asal = agihanSpT1(tp())
+  // tarikh cadangan: sama seperti RPT asal
+  for (const w of senaraiMinggu) assert.deepEqual(asal.get(w.minggu) ?? [], w.sp ?? [])
+  const baru = agihanSpT1(tp([{ id: 'u', kod: 'UPSA', mula: '2027-05-12', tamat: '2027-05-12' }]))
+  assert.equal(baru.get(18), undefined)
+  assert.deepEqual(baru.get(17), senaraiMinggu.find(w => w.minggu === 18).sp)
+  assert.deepEqual(baru.get(20), senaraiMinggu.find(w => w.minggu === 20).sp)
+})
+
+test('RPT bercetak: lajur lengkap bagi T1 dan T4', async () => {
+  const { rptTingkatan } = await import('../src/rptAktiviti.ts')
+  for (const t of ['1', '4']) {
+    const b = rptTingkatan(t, tarikhPeperiksaan())
+    const p = b.flatMap(x => x.pelajaran)
+    assert.ok(p.length > 30)
+    assert.ok(p.every(x => x.tajuk.length && x.sk && x.sp.length && x.objektif.length > 1 && x.aktiviti.length >= 3), 'T' + t)
+    assert.ok(b.filter(x => !x.pelajaran.length).every(x => x.label), 'label T' + t)
+  }
+})

@@ -54,8 +54,32 @@ export function tarikhCuti(m: MingguSekolah): string | undefined {
 export function namaCuti(m: MingguSekolah): string {
   return m.cutiSebahagian?.replace(/^CUTI: [^:]+: /, '').replace(/ ·.*$/, '') ?? ''
 }
-export function spMinggu(m: MingguSekolah | undefined): SpRpt[] {
-  return (m?.sp ?? []).map(kod => spRpt[kod]).filter(Boolean)
+/**
+ * Agihan SP RPT Tingkatan 1 selepas mengambil kira tarikh peperiksaan sebenar. Minggu yang ada peperiksaan
+ * (walaupun sehari) dilangkau dan SP berganjak ke minggu PdP seterusnya; jika tidak cukup, minggu pengukuhan
+ * digunakan, dan baki digabung pada minggu terakhir. Kunci: nombor minggu.
+ */
+const cacheAgihan = new Map<string, Map<number, string[]>>()
+export function agihanSpT1(pep: TarikhPeperiksaan[] = tarikhPeperiksaan()): Map<number, string[]> {
+  const kunci = pep.map(p => p.kod + p.mula + p.tamat).join('|')
+  const ada = cacheAgihan.get(kunci)
+  if (ada) return ada
+  const urutan = senaraiMinggu.filter(w => w.sp?.length).map(w => w.sp!)
+  const pdp = senaraiMinggu.filter(w => jenisMinggu(w, pep) === 'pdp')
+  const lebih = senaraiMinggu.filter(w => jenisMinggu(w, pep) === 'pengukuhan')
+  const sasaran = [...pdp, ...lebih.slice(0, Math.max(0, urutan.length - pdp.length))]
+  const hasil = new Map<number, string[]>()
+  urutan.forEach((sp, i) => {
+    const w = sasaran[Math.min(i, sasaran.length - 1)]
+    if (w) hasil.set(w.minggu, [...(hasil.get(w.minggu) ?? []), ...sp.filter(k => !(hasil.get(w.minggu) ?? []).includes(k))])
+  })
+  cacheAgihan.set(kunci, hasil)
+  return hasil
+}
+/** SP RPT Tingkatan 1 bagi minggu ini, selaras dengan tarikh peperiksaan. */
+export function spMinggu(m: MingguSekolah | undefined, pep?: TarikhPeperiksaan[]): SpRpt[] {
+  if (!m) return []
+  return (agihanSpT1(pep).get(m.minggu) ?? []).map(kod => spRpt[kod]).filter(Boolean)
 }
 export function labelJenis(m: MingguSekolah, jenis = m.jenis): string {
   return jenis === 'cuti' ? 'Cuti' : jenis === 'orientasi' ? 'Orientasi' : jenis === 'ujian' ? 'Peperiksaan' : jenis === 'pengukuhan' ? 'Pengukuhan' : 'PdP'

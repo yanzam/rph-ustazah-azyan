@@ -11,7 +11,7 @@ export function Utama({ k }: { k: Konteks }) {
   const semasa = mingguSemasa()
   const slot = slotMinggu(k, semasa)
   const belum = slot.filter(s => !s.rekod && !s.cuti && !s.program)
-  const sp = spMinggu(semasa)
+  const sp = spMinggu(semasa, tarikhPeperiksaan(k.operasi.peperiksaan))
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const ujian = peperiksaanMinggu(semasa, pep)
   const hariIni = tarikhHariIni()

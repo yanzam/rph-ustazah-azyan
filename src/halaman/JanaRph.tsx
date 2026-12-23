@@ -20,7 +20,7 @@ export function slotMinggu(k: Konteks, m: MingguSekolah): SlotMinggu[] {
     .sort((a, b) => a.hari - b.hari || a.mula.localeCompare(b.mula))
   const cutiHari = tarikhCuti(m)
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
-  const sp = spMinggu(m)
+  const sp = spMinggu(m, pep)
   const agihan = new Map<string, SpRpt[]>()
   for (const kelasId of new Set(slot.map(s => s.kelasId))) {
     const milik = slot.filter(s => s.kelasId === kelasId && s.tingkatan === '1' && tarikhSlot(m, s.hari) !== cutiHari && !peperiksaanPada(tarikhSlot(m, s.hari), pep) && !programPada(tarikhSlot(m, s.hari), k.operasi.program))

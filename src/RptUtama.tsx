@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
-import { BookOpenCheck, FileDown, Search, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, BookOpenCheck, Download, FileDown, Search, X } from 'lucide-react'
 import { barisRptT4, cadanganAktiviti, labelTanpaPelajaran, pelajaranSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
 import type { Konteks } from './Ruang.tsx'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
-import { julatMinggu, labelJenis, mingguSemasa, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from './minggu.ts'
+import { agihanSpT1, julatMinggu, labelJenis, mingguSemasa, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from './minggu.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
 
@@ -40,22 +40,13 @@ export function RptUtama({ k }: { k: Konteks }) {
 
 function PanelRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutup: () => void }) {
   const [cari, setCari] = useState('')
-  const [sibuk, setSibuk] = useState(false)
+  const [pratonton, setPratonton] = useState(false)
   const q = normal(cari)
-  async function muatPdf() {
-    setSibuk(true)
-    try {
-      const [{ pdfRpt, namaFailRpt }, { muatTurun }] = await Promise.all([import('./pdfRpt.ts'), import('./dokumen.ts')])
-      muatTurun(await pdfRpt(tingkatan, tarikhPeperiksaan(k.operasi.peperiksaan)), namaFailRpt(tingkatan))
-    } catch (error) {
-      k.maklum(error instanceof Error ? error.message : 'PDF RPT tidak dapat dijana.', true)
-    } finally { setSibuk(false) }
-  }
   return <div className="lapisan" role="dialog" aria-modal="true" aria-label={'RPT Tingkatan ' + tingkatan} onClick={e => { if (e.target === e.currentTarget) tutup() }}>
     <div className="panel-kecil panel-rpt">
       <header className="kepala-borang">
         <div><h2>RPT Tingkatan {tingkatan}</h2><p className="redup kecil">{tingkatan === '1' ? 'KP2027 · mengikut minggu persekolahan' : tingkatan === '4' ? 'RPT 2027 · KSSM · mengikut minggu persekolahan' : 'Senarai pelajaran mengikut templat RPH'}</p></div>
-        <div className="tindakan-rpt"><button type="button" className="btn-garis" disabled={sibuk} onClick={() => void muatPdf()}><FileDown size={16} />{sibuk ? 'Menjana…' : 'PDF'}</button>
+        <div className="tindakan-rpt"><button type="button" className="btn-garis" onClick={() => setPratonton(true)}><FileDown size={16} />PDF</button>
         <button type="button" className="btn-ikon" aria-label="Tutup" onClick={tutup}><X /></button></div>
       </header>
       <div className="isi-panel-rpt">
@@ -67,28 +58,69 @@ function PanelRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutu
         {tingkatan === '1' ? <RptT1 k={k} q={q} tutup={tutup} /> : tingkatan === '4' ? <RptT4 k={k} q={q} tutup={tutup} /> : <RptTemplat tingkatan={tingkatan} q={q} />}
       </div>
     </div>
+    {pratonton && <PratontonRpt k={k} tingkatan={tingkatan} tutup={() => setPratonton(false)} />}
+  </div>
+}
+
+/** Pratonton PDF RPT (seperti pratonton RPH), dengan butang muat turun. */
+function PratontonRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutup: () => void }) {
+  const [imej, setImej] = useState<string[]>()
+  const [ralat, setRalat] = useState('')
+  const [sibuk, setSibuk] = useState(false)
+  const pep = useMemo(() => tarikhPeperiksaan(k.operasi.peperiksaan), [k.operasi.peperiksaan])
+  useEffect(() => {
+    let aktif = true
+    void import('./pdfRpt.ts').then(async penjana => {
+      const halaman = await penjana.halamanRpt(tingkatan, pep)
+      if (aktif) setImej(halaman.map(c => c.toDataURL('image/jpeg', 0.8)))
+    }).catch(error => { if (aktif) setRalat(error instanceof Error ? error.message : 'Pratonton gagal.') })
+    return () => { aktif = false }
+  }, [tingkatan, pep])
+  async function muatTurunPdf() {
+    if (!imej) return
+    setSibuk(true); setRalat('')
+    try {
+      const [{ pdfDaripadaImej, namaFailRpt }, { muatTurun }] = await Promise.all([import('./pdfRpt.ts'), import('./dokumen.ts')])
+      muatTurun(pdfDaripadaImej(imej), namaFailRpt(tingkatan))
+    } catch (error) { setRalat(error instanceof Error ? error.message : 'PDF tidak dapat dijana.') }
+    finally { setSibuk(false) }
+  }
+  return <div className="lapisan gelap" role="dialog" aria-modal="true" aria-label={'Pratonton RPT Tingkatan ' + tingkatan}>
+    <div className="panel-pratonton">
+      <header className="alat-pratonton">
+        <button className="btn-garis" onClick={tutup}><ArrowLeft size={16} />Kembali</button>
+        <div className="kumpulan-btn">
+          <button className="btn-utama" disabled={!imej || sibuk} onClick={() => void muatTurunPdf()}><Download size={16} />{sibuk ? 'Menyediakan…' : 'Muat turun PDF'}</button>
+        </div>
+      </header>
+      {ralat && <p role="alert" className="ralat-blok">{ralat}</p>}
+      {!imej && !ralat && <p role="status" className="memuat">Menyediakan pratonton RPT…</p>}
+      <div className="helaian-senarai">{imej?.map((src, i) => <img key={i} className="helaian-rph helaian-rpt" src={src} alt={'Halaman ' + (i + 1) + ' RPT'} />)}</div>
+    </div>
   </div>
 }
 
 function RptT1({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
   const semasa = mingguSemasa()
-  const baris: { w: MingguSekolah; sp: SpRpt[] }[] = useMemo(() => senaraiMinggu.map(w => ({ w, sp: (w.sp ?? []).map(kod => spRpt[kod]).filter(Boolean) })), [])
+  const pep = useMemo(() => tarikhPeperiksaan(k.operasi.peperiksaan), [k.operasi.peperiksaan])
+  const baris: { w: MingguSekolah; sp: SpRpt[]; ujian: string[] }[] = useMemo(() => { const agihan = agihanSpT1(pep); return senaraiMinggu.map(w => ({ w, sp: (agihan.get(w.minggu) ?? []).map(kod => spRpt[kod]).filter(Boolean), ujian: peperiksaanMinggu(w, pep).map(p => p.kod) })) }, [pep])
   const nombor = q.replace(/^minggu\s*/, '')
-  const padan = !q ? baris : baris.filter(({ w, sp }) => {
+  const padan = !q ? baris : baris.filter(({ w, sp, ujian }) => {
     if (/^minggu/.test(q) && /^\d{1,2}$/.test(nombor)) return w.minggu === Number(nombor)
-    return sp.some(s => teksSp(s).includes(q)) || normal(w.nota ?? '').includes(q) || normal(labelJenis(w)).includes(q) || (/^\d{1,2}$/.test(q) && w.minggu === Number(q))
+    return sp.some(s => teksSp(s).includes(q)) || ujian.some(u => normal(u).includes(q)) || normal(w.nota ?? '').includes(q) || normal(labelJenis(w)).includes(q) || (/^\d{1,2}$/.test(q) && w.minggu === Number(q))
   })
   return <>
     {q && <p className="redup kecil">{padan.length ? padan.length + ' minggu sepadan' : 'Tiada padanan dalam RPT.'}</p>}
-    <ol className="senarai-rpt">{padan.map(({ w, sp }) => <li key={w.minggu} className={w === semasa ? 'semasa' : ''}>
+    <ol className="senarai-rpt">{padan.map(({ w, sp, ujian }) => <li key={w.minggu} className={w === semasa ? 'semasa' : ''}>
       <div className="minggu-rpt">
         <b>Minggu {w.minggu}</b><small>{julatMinggu(w)}</small>
-        {w.jenis !== 'pdp' && <span className={'cip ' + (w.jenis === 'cuti' ? 'cuti' : w.jenis === 'ujian' ? 'ujian' : 'neutral')}>{labelJenis(w)}</span>}
+        {ujian.map(u => <span key={u} className="cip ujian">{u}</span>)}
+        {(w.jenis === 'cuti' || w.jenis === 'orientasi' || (w.jenis === 'pengukuhan' && !sp.length)) && <span className={'cip ' + (w.jenis === 'cuti' ? 'cuti' : 'neutral')}>{labelJenis(w)}</span>}
         {w === semasa && <span className="cip siap">Minggu ini</span>}
       </div>
       <div className="isi-rpt">
         {sp.length ? <ul>{sp.map(s => <li key={s.kod}><span className="kod-sp">{s.kod}</span><span dir="rtl">{s.tajuk}</span><small dir="rtl">{s.bidang} · {s.subbidang}</small></li>)}</ul>
-          : <p className="redup">{w.nota?.split('\n')[0] || 'Tiada SP dirancang.'}</p>}
+          : <p className="redup">{peperiksaanMinggu(w, pep).map(p => p.nama).join(' / ') || w.nota?.split('\n')[0] || 'Tiada SP dirancang.'}</p>}
       </div>
       {w.jenis !== 'cuti' && <button className="pautan kecil" onClick={() => { k.setMinggu(w); k.buka('jana'); tutup() }}>Jana →</button>}
     </li>)}</ol>
