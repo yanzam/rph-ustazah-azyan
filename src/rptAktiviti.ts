@@ -1,6 +1,6 @@
 import { aktivitiTingkatan, pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
 import { rptT4, type PelajaranRptT4 } from './rptT4.ts'
-import { mingguBagiTarikh, senaraiMinggu, type MingguSekolah } from './minggu.ts'
+import { jenisMinggu, peperiksaanMinggu, senaraiMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
 
 /** Kumpulan aktiviti templat RPH Tingkatan 4 (INDUKSI, LANGKAH 1, LANGKAH 2, AMALI DAN HAFAZAN, PENUTUP). */
 const kumpulan: Record<string, string[]> = {}
@@ -51,9 +51,24 @@ export function teksSp(p: PelajaranTemplat | undefined, kod: string): string {
 }
 export const teksSk = (p: PelajaranTemplat | undefined) => p?.sk[0]?.replace(/^\S+\s*/, '') ?? ''
 
-export type BarisRptT4 = { w: MingguSekolah; pelajaran: PelajaranRptT4[]; nilai: string }
-/** RPT Tingkatan 4 dipadankan dengan minggu persekolahan aplikasi mengikut tarikh. */
-export const barisRptT4: BarisRptT4[] = senaraiMinggu.map(w => {
-  const r = rptT4.find(x => mingguBagiTarikh(x.mula) === w)
-  return { w, pelajaran: r?.pelajaran ?? [], nilai: r?.pelajaran.length ? r.nilai : '' }
-})
+export type BarisRptT4 = { w: MingguSekolah; pelajaran: PelajaranRptT4[]; nilai: string; peperiksaan: TarikhPeperiksaan[]; lebihan?: boolean }
+/**
+ * RPT Tingkatan 4 disusun mengikut minggu persekolahan aplikasi. Pelajaran diisi mengikut turutan ke dalam minggu PdP;
+ * minggu cuti, orientasi dan minggu yang ada peperiksaan (walaupun sehari) dilangkau, jadi jika tarikh UPSA/UASA
+ * berubah, pelajaran berganjak sahaja. Pelajaran yang tidak muat diletakkan pada minggu PdP terakhir.
+ */
+export function barisRptT4(pep: TarikhPeperiksaan[]): BarisRptT4[] {
+  const pelajaranMinggu = rptT4.filter(m => m.pelajaran.length)
+  const baris: BarisRptT4[] = senaraiMinggu.map(w => ({ w, pelajaran: [], nilai: '', peperiksaan: peperiksaanMinggu(w, pep) }))
+  const boleh = baris.filter(b => !['cuti', 'orientasi', 'ujian'].includes(jenisMinggu(b.w, pep) ?? ''))
+  pelajaranMinggu.forEach((m, i) => {
+    const b = boleh[Math.min(i, boleh.length - 1)]
+    if (!b) return
+    if (i >= boleh.length) b.lebihan = true
+    b.pelajaran.push(...m.pelajaran)
+    b.nilai ||= m.nilai
+  })
+  return baris
+}
+/** Teks minggu tanpa pelajaran (peperiksaan, cuti atau orientasi). */
+export const labelTanpaPelajaran = (b: BarisRptT4) => b.peperiksaan.length ? b.peperiksaan.map(p => p.nama).join(' / ') : b.w.nota?.split('\n')[0] || (b.w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : b.w.jenis === 'cuti' ? 'CUTI' : '')

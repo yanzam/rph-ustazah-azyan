@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { BookOpenCheck, FileDown, Search, X } from 'lucide-react'
-import { barisRptT4, cadanganAktiviti, pelajaranSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
+import { barisRptT4, cadanganAktiviti, labelTanpaPelajaran, pelajaranSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
 import type { Konteks } from './Ruang.tsx'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
-import { julatMinggu, labelJenis, mingguSemasa, senaraiMinggu, type MingguSekolah } from './minggu.ts'
+import { julatMinggu, labelJenis, mingguSemasa, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from './minggu.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
 
@@ -46,7 +46,7 @@ function PanelRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutu
     setSibuk(true)
     try {
       const [{ pdfRpt, namaFailRpt }, { muatTurun }] = await Promise.all([import('./pdfRpt.ts'), import('./dokumen.ts')])
-      muatTurun(await pdfRpt(tingkatan), namaFailRpt(tingkatan))
+      muatTurun(await pdfRpt(tingkatan, tarikhPeperiksaan(k.operasi.peperiksaan)), namaFailRpt(tingkatan))
     } catch (error) {
       k.maklum(error instanceof Error ? error.message : 'PDF RPT tidak dapat dijana.', true)
     } finally { setSibuk(false) }
@@ -110,18 +110,21 @@ function RptTemplat({ tingkatan, q }: { tingkatan: string; q: string }) {
   </>
 }
 
-const teksBarisT4 = (b: BarisRptT4) => normal([String(b.w.minggu), b.nilai, labelJenis(b.w), b.w.nota ?? '', ...b.pelajaran.flatMap(p => { const t = pelajaranSk(p.sk); return [p.sk, ...p.sp, ...p.teknik, t?.nama ?? '', t?.bidang ?? '', rumi(t?.bidang ?? ''), ...(t?.topik ?? []), ...p.sp.map(s => teksSpT4(t, s))] })].join(' '))
+const teksBarisT4 = (b: BarisRptT4) => normal([String(b.w.minggu), b.nilai, labelTanpaPelajaran(b), ...b.peperiksaan.map(p => p.kod), ...b.pelajaran.flatMap(p => { const t = pelajaranSk(p.sk); return [p.sk, ...p.sp, ...p.teknik, t?.nama ?? '', t?.bidang ?? '', rumi(t?.bidang ?? ''), ...(t?.topik ?? []), ...p.sp.map(s => teksSpT4(t, s))] })].join(' '))
 
 function RptT4({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
   const semasa = mingguSemasa()
+  const semua = useMemo(() => barisRptT4(tarikhPeperiksaan(k.operasi.peperiksaan)), [k.operasi.peperiksaan])
   const nombor = q.replace(/^minggu\s*/, '')
-  const padan = !q ? barisRptT4 : barisRptT4.filter(b => (/^minggu/.test(q) && /^\d{1,2}$/.test(nombor)) ? b.w.minggu === Number(nombor) : teksBarisT4(b).includes(q) || (/^\d{1,2}$/.test(q) && b.w.minggu === Number(q)))
+  const padan = !q ? semua : semua.filter(b => (/^minggu/.test(q) && /^\d{1,2}$/.test(nombor)) ? b.w.minggu === Number(nombor) : teksBarisT4(b).includes(q) || (/^\d{1,2}$/.test(q) && b.w.minggu === Number(q)))
   return <>
     {q && <p className="redup kecil">{padan.length ? padan.length + ' minggu sepadan' : 'Tiada padanan dalam RPT.'}</p>}
     <ol className="senarai-rpt">{padan.map((b, i) => <li key={b.w.minggu} className={b.w === semasa ? 'semasa' : ''}>
       <div className="minggu-rpt">
         <b>Minggu {b.w.minggu}</b><small>{julatMinggu(b.w)}</small>
-        {b.w.jenis !== 'pdp' && <span className={'cip ' + (b.w.jenis === 'cuti' ? 'cuti' : b.w.jenis === 'ujian' ? 'ujian' : 'neutral')}>{labelJenis(b.w)}</span>}
+        {b.peperiksaan.map(p => <span key={p.kod} className="cip ujian">{p.kod}</span>)}
+        {(b.w.jenis === 'cuti' || b.w.jenis === 'orientasi') && <span className={'cip ' + (b.w.jenis === 'cuti' ? 'cuti' : 'neutral')}>{labelJenis(b.w)}</span>}
+        {b.lebihan && <span className="cip belum">Pelajaran lebihan</span>}
         {b.w === semasa && <span className="cip siap">Minggu ini</span>}
         {b.nilai && <small className="nilai-rpt">Nilai: {b.nilai.toLowerCase()}</small>}
       </div>
@@ -130,7 +133,7 @@ function RptT4({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
           <p className="nama-pelajaran">{t?.nama ?? 'SK ' + p.sk} <small dir="rtl">{t?.bidang}</small></p>
           <ul>{p.sp.map(s => <li key={s}><span className="kod-sp">{s}</span><span dir="rtl">{teksSpT4(t, s)}</span></li>)}</ul>
           <details><summary>Cadangan aktiviti</summary><ol className="aktiviti-rpt">{cadanganAktiviti(p, i, t).map((a, j) => <li key={j}><small>{a.peringkat}</small><span dir={/^Teknik /.test(a.teks) ? 'ltr' : 'rtl'}>{a.teks}</span></li>)}</ol></details>
-        </div> }) : <p className="redup">{b.w.nota?.split('\n')[0] || labelJenis(b.w)}</p>}
+        </div> }) : <p className="redup">{labelTanpaPelajaran(b)}</p>}
       </div>
       {b.w.jenis !== 'cuti' && <button className="pautan kecil" onClick={() => { k.setMinggu(b.w); k.buka('jana'); tutup() }}>Jana →</button>}
     </li>)}</ol>

@@ -1,8 +1,8 @@
 import { jsPDF } from 'jspdf'
 import { spRpt } from './rpt2027.ts'
 import { pelajaranTemplat } from './pelajaranT34.ts'
-import { barisRptT4, cadanganAktiviti, pelajaranSk, teksSk, teksSp } from './rptAktiviti.ts'
-import { julatMinggu, labelJenis, senaraiMinggu } from './minggu.ts'
+import { barisRptT4, cadanganAktiviti, labelTanpaPelajaran, pelajaranSk, teksSk, teksSp } from './rptAktiviti.ts'
+import { julatMinggu, labelJenis, senaraiMinggu, type TarikhPeperiksaan } from './minggu.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
 
@@ -20,20 +20,20 @@ const ltr = (...teks: string[]): Sel => ({ teks })
 const jawi = (...teks: string[]): Sel => ({ teks, rtl: true })
 const kosong = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-function jadualBagi(tingkatan: string): Jadual {
+function jadualBagi(tingkatan: string, pep: TarikhPeperiksaan[]): Jadual {
   if (tingkatan === '4') return {
     lajur: [{ nama: 'Minggu', lebar: .075 }, { nama: 'Tajuk / Standard Kandungan', lebar: .2 }, { nama: 'Standard Pembelajaran', lebar: .26 }, { nama: 'Cadangan Aktiviti', lebar: .365 }, { nama: 'Nilai / Catatan', lebar: .1 }],
     kongsi: [0, 4],
-    baris: barisRptT4.flatMap((b, i): Baris[] => {
+    baris: barisRptT4(pep).flatMap((b, i): Baris[] => {
       const minggu: Sel = { teks: ['M' + b.w.minggu, julatMinggu(b.w)], tengah: true, tebal: true }
-      if (!b.pelajaran.length) return [{ kumpulan: 'w' + b.w.minggu, cuti: true, sel: [minggu, { teks: [b.w.nota?.split('\n')[0] || labelJenis(b.w)], tengah: true, tebal: true }] }]
+      if (!b.pelajaran.length) return [{ kumpulan: 'w' + b.w.minggu, cuti: true, sel: [minggu, { teks: [labelTanpaPelajaran(b)], tengah: true, tebal: true }] }]
       return b.pelajaran.map((p): Baris => {
         const t = pelajaranSk(p.sk)
         return { kumpulan: 'w' + b.w.minggu, sel: [minggu,
           { teks: [t?.nama ?? 'SK ' + p.sk], tebal: true }, // tajuk rumi; SK jawi ditambah di bawah
           jawi(...p.sp.map(s => kosong(s + ' ' + teksSp(t, s)))),
           jawi(...cadanganAktiviti(p, i, t).map((a, n) => (n + 1) + '. ' + a.teks)),
-          ltr(...[b.nilai, b.w.jenis !== 'pdp' ? labelJenis(b.w) : ''].filter(Boolean))],
+          ltr(...[b.nilai, b.lebihan ? 'Pelajaran lebihan' : ''].filter(Boolean))],
           skJawi: kosong(p.sk + ' ' + teksSk(t)) }
       })
     }),
@@ -103,10 +103,10 @@ function lukisSel(ctx: CanvasRenderingContext2D, sel: SelSusun, x: number, y: nu
 }
 
 /** Halaman RPT (A4 landskap) sebagai kanvas. Teks Jawi dilukis oleh pelayar supaya huruf bersambung dengan betul. */
-export async function halamanRpt(tingkatan: string): Promise<HTMLCanvasElement[]> {
+export async function halamanRpt(tingkatan: string, pep: TarikhPeperiksaan[] = []): Promise<HTMLCanvasElement[]> {
   await Promise.all([document.fonts.load(`400 ${SAIZ_JAWI}px ${FON_JAWI}`), document.fonts.load(`700 ${SAIZ}px ${FON}`), document.fonts.load(`400 ${SAIZ}px ${FON}`)])
   const [kpm, sekolah] = await Promise.all([muatImej(logoKpm), muatImej(logoSekolah)])
-  const jadual = jadualBagi(tingkatan)
+  const jadual = jadualBagi(tingkatan, pep)
   const ukur = document.createElement('canvas').getContext('2d')!
   const lebarDalam = W - M * 2
   const xLajur = jadual.lajur.reduce<number[]>((a, l, i) => [...a, a[i] + l.lebar * lebarDalam], [M])
@@ -198,9 +198,9 @@ export async function halamanRpt(tingkatan: string): Promise<HTMLCanvasElement[]
 }
 
 /** PDF RPT sebagai Blob. */
-export async function pdfRpt(tingkatan: string): Promise<Blob> {
+export async function pdfRpt(tingkatan: string, pep: TarikhPeperiksaan[] = []): Promise<Blob> {
   const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true })
-  ;(await halamanRpt(tingkatan)).forEach((kanvas, h) => {
+  ;(await halamanRpt(tingkatan, pep)).forEach((kanvas, h) => {
     if (h) pdf.addPage('a4', 'landscape')
     pdf.addImage(kanvas.toDataURL('image/jpeg', 0.8), 'JPEG', 0, 0, 297, 210)
   })
