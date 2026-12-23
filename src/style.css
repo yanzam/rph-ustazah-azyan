@@ -488,3 +488,11 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
   .kepala-rpt .logo-kpm { height: 2.4rem; } .kepala-rpt .logo-sekolah { height: 2.6rem; }
   .kepala-rpt h3 { font-size: 1.05rem; }
 }
+.butang-rpt { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+.butang-rpt .btn-garis { display: inline-flex; align-items: center; gap: .45rem; }
+.panel-rpt { width: min(100%, 52rem); max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; }
+.isi-panel-rpt { padding: 1rem 1.3rem 1.3rem; display: grid; gap: .7rem; overflow-y: auto; align-content: start; }
+.panel-rpt .senarai-rpt { max-height: none; overflow: visible; }
+.pelajaran-rpt { grid-template-columns: 9rem 1fr !important; }
+.nama-pelajaran { margin: 0 0 .35rem; font-weight: 600; color: var(--plum-gelap); font-size: .9rem; }
+@media (max-width: 640px) { .pelajaran-rpt { grid-template-columns: 1fr !important; } }
