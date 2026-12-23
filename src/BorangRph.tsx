@@ -1,18 +1,19 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Eye, Save, Sparkles, Undo2, X } from 'lucide-react'
+import { Eye, Save, Sparkles, Undo2, Wand2, X } from 'lucide-react'
 import { dataAi, gunaHasilAi } from './ai.ts'
 import type { Konteks } from './Ruang.tsx'
 import { belumLengkap, labelKelas, medan, type Medan, type Rph, type Status } from './rph.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
 import { spRpt, type SpRpt } from './rpt2027.ts'
+import { kurikulumRpt } from './rphRpt.ts'
 import { cariPelajaran, isiDaripadaSp, isiTajuk, kriteriaDaripadaObjektif, objektifPelajaran, pilihSp, topikKurikulum } from './kurikulum.ts'
 import { aktivitiTingkatan, pelajaranTemplat, topikLainTemplat } from './pelajaranT34.ts'
 import { ChipPilihan, SenaraiBaris } from './SenaraiBaris.tsx'
 import { hariKhas, mingguBagiTarikh, namaHari, hariDalamMinggu, spMinggu, tarikhPeperiksaan } from './minggu.ts'
 import { slotPadaTarikh, tempoh } from './jadual.ts'
 import { slotRph } from './operasi.ts'
-import { kurikulumRpt } from './rphRpt.ts'
-import { slotMinggu, TEMPAT_LALAI } from './halaman/JanaRph.tsx'
+import { kurikulumSlot as kurikulumBagiSlot, slotMinggu, TEMPAT_LALAI } from './halaman/JanaRph.tsx'
+import { elemenSesuai } from './elemenRph.ts'
 
 const semuaSp = Object.values(spRpt)
 const bidangLatin = ['Al-Quran', 'Hadis', 'Akidah', 'Fikah', 'Sirah', 'Akhlak']
@@ -153,8 +154,22 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
     const senarai = minggu ? slotMinggu(k, minggu) : []
     const ini = senarai.find(s => s.slot.id === r.slotId && s.tarikh === r.tarikh)
-    const kelas = ini ? senarai.filter(s => s.slot.kelas === ini.slot.kelas && s.slot.tingkatan === ini.slot.tingkatan && !s.cuti && !s.peperiksaan && !s.program) : []
-    return kurikulumRpt(r.tingkatan, minggu, pep, ini?.sp, ini ? kelas.indexOf(ini) : 0, ini ? kelas.length : 1)
+    if (ini && minggu) return kurikulumBagiSlot(senarai, ini, minggu, pep)
+    if (minggu) return kurikulumRpt(r.tingkatan, minggu, pep)
+  }
+
+  /** Jana tanpa AI: kurikulum dan aktiviti daripada RPT (jika SP belum dipilih), elemen RPH dipilih mengikut kurikulum. */
+  function janaTanpaAi() {
+    setRalat('')
+    if (!r.tingkatan) { setRalat('Pilih tingkatan (atau slot jadual) dahulu.'); return }
+    const kur = r.sp.trim() ? undefined : kurikulumSlot()
+    const baru: Rph = { ...r, ...(kur ?? {}) }
+    if (!baru.tempat.trim()) baru.tempat = TEMPAT_LALAI
+    setSebelumAi(r)
+    setR({ ...baru, ...elemenSesuai(baru, minggu?.minggu ?? 0) })
+    if (baru.tingkatan !== '1') setPelNo(cariPelajaran(baru.tingkatan, baru.sk, baru.tajuk)?.no)
+    if (!baru.sp.trim()) setRalat('Tiada SP dalam RPT bagi slot ini. Elemen sudah dipilih; pilih SP secara manual.')
+    else k.maklum('RPH dijana berdasarkan RPT. Semak dan ubah jika perlu, kemudian simpan.')
   }
 
   /**
@@ -213,8 +228,9 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
       <div className="isi-borang">
         <div className="bar-ai">
           <button type="button" className="btn-ai" disabled={janaAi} onClick={() => void janaDenganAi()}><Sparkles size={16} />{janaAi ? 'AI sedang menjana… (sehingga 2 minit)' : 'Jana RPH dengan AI'}</button>
-          {sebelumAi && !janaAi && <button type="button" className="btn-garis kecil" onClick={() => { setR(sebelumAi); setSebelumAi(undefined) }}><Undo2 size={15} />Batal hasil AI</button>}
-          <small className="redup">Jana satu RPH lengkap: bidang, topik, SK, SP dan objektif diambil daripada RPT minggu ini (SP yang sudah dipilih dikekalkan). Gemini (free tier) menyusun kriteria, aktiviti, elemen, rujukan dan TP. Semua medan boleh diubah selepas itu.</small>
+          <button type="button" className="btn-garis kecil" disabled={janaAi} onClick={janaTanpaAi}><Wand2 size={15} />Jana daripada RPT</button>
+          {sebelumAi && !janaAi && <button type="button" className="btn-garis kecil" onClick={() => { setR(sebelumAi); setSebelumAi(undefined) }}><Undo2 size={15} />Batal hasil jana</button>}
+          <small className="redup">Jana daripada RPT (tanpa AI) mengisi kurikulum, aktiviti dan elemen yang sesuai dengan serta-merta. Jana RPH dengan AI: kurikulum daripada RPT, Gemini (free tier) menyusun kriteria, aktiviti, elemen, rujukan dan TP. SP yang sudah dipilih dikekalkan, dan semua medan boleh diubah selepas itu.</small>
         </div>
         <fieldset><legend>Maklumat kelas</legend>
           <div className="grid-medan">

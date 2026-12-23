@@ -8,6 +8,7 @@ import { janaRph, type SlotJana } from '../jana.ts'
 import { kosong, labelKelas, type Rph } from '../rph.ts'
 import type { SpRpt } from '../rpt2027.ts'
 import { templatBagi } from '../wordTemplat.ts'
+import { kurikulumRpt } from '../rphRpt.ts'
 import { posterMinggu, posterSelepasMinggu, tarikhPoster } from '../poster.ts'
 import { ButangPoster } from '../PratontonPoster.tsx'
 
@@ -31,6 +32,12 @@ export function slotMinggu(k: Konteks, m: MingguSekolah): SlotMinggu[] {
     const rekod = k.rekod.find(r => r.tarikh === tarikh && (r.slotId ? r.slotId === s.id : r.kelas === s.kelas && r.mula === s.mula))
     return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || cutiHari.includes(tarikh), sp: agihan.get(s.id) ?? [], peperiksaan: peperiksaanPada(tarikh, pep), program: programPada(tarikh, k.operasi.program) }
   })
+}
+
+/** Kurikulum RPT bagi satu slot: T1 ikut agihan SP slot; T4 pelajaran minggu dibahagi antara slot kelas yang sama. */
+export function kurikulumSlot(senarai: SlotMinggu[], s: SlotMinggu, m: MingguSekolah, pep: TarikhPeperiksaan[]) {
+  const kelas = senarai.filter(x => x.slot.kelas === s.slot.kelas && x.slot.tingkatan === s.slot.tingkatan && !x.cuti && !x.peperiksaan && !x.program)
+  return kurikulumRpt(s.slot.tingkatan, m, pep, s.sp, Math.max(0, kelas.indexOf(s)), Math.max(1, kelas.length))
 }
 
 export function JanaRph({ k }: { k: Konteks }) {
@@ -76,7 +83,9 @@ export function JanaRph({ k }: { k: Konteks }) {
     }
   }
 
-  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan)
+  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan, kurikulumSlot(senarai, s, m, pep))
+  /** Rangka untuk borang sebelum dijana: maklumat kelas sahaja, elemen RPH kosong sehingga Jana ditekan. */
+  const rangka = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan, undefined, false)
   async function jana(sasaran: SlotMinggu[]) {
     if (!sasaran.length) return
     setSibuk(true)
@@ -112,6 +121,7 @@ export function JanaRph({ k }: { k: Konteks }) {
       <div className="minggu-bawah">
         <span className="cip-template"><FileText size={14} />Template <b>{(tingkatan.length ? tingkatan : ['1']).map(t => templatBagi(t).nama).join(', ')}</b></span>
         <span className="kiraan">{senarai.filter(s => s.rekod).length}/{senarai.filter(s => !s.cuti).length} RPH dijana</span>
+        {belum.length > 0 && <button className="btn-putih" disabled={sibuk} title="Jana semua slot yang belum dijana minggu ini (berdasarkan RPT)" onClick={() => jana(belum)}><Sparkles size={16} />{sibuk && !kemajuan ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>}
         {gabunganTerkini ? <LihatDrive url={rekodMinggu[0].drive!.url} label="Lihat Drive minggu ini" tajuk={rekodMinggu[0].drive!.nama} />
           : <button className="btn-putih" disabled={sibuk || !bolehUpload} title={bolehUpload ? 'Gabungkan semua RPH minggu ini dalam satu PDF dan muat naik' : 'Semua RPH minggu ini mesti Lengkap'} onClick={uploadSekaligus}><CloudUpload size={16} />{kemajuan || (failGabungan ? 'Upload semula sekaligus' : 'Upload GDrive sekaligus')}</button>}
       </div>
@@ -133,7 +143,6 @@ export function JanaRph({ k }: { k: Konteks }) {
 
     <div className="baris-alat">
       <span>{belum.length ? <><span className="titik-oren" /> Belum dijana <b className="bilangan">{belum.length}</b></> : 'Semua RPH minggu ini telah dijana.'}</span>
-      {belum.length > 0 && <button className="btn-utama kecil" disabled={sibuk} title="Jana semua slot yang belum dijana minggu ini" onClick={() => jana(belum)}><Sparkles size={15} />{sibuk ? 'Menjana…' : 'Jana semua · ' + belum.length}</button>}
       <label className="suis"><input type="checkbox" checked={paparSp} onChange={e => setPaparSp(e.target.checked)} /><span />Papar SK/SP</label>
     </div>
 
@@ -166,7 +175,7 @@ export function JanaRph({ k }: { k: Konteks }) {
                 <button className="btn-utama kecil" onClick={() => k.pratonton(s.rekod!)}><Eye size={15} />Lihat</button>
                 <ButangDrive k={k} r={s.rekod} />
               </> : !s.cuti && <>
-                <button className="btn-ikon" aria-label="Edit sebelum jana" onClick={() => k.edit(bina(s))}><Pencil size={16} /></button>
+                <button className="btn-ikon" aria-label="Edit sebelum jana" onClick={() => k.edit(rangka(s))}><Pencil size={16} /></button>
                 <button className="btn-utama kecil" disabled={sibuk} onClick={() => jana([s])}><Sparkles size={15} />Jana</button>
               </>}
             </div>

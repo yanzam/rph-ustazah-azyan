@@ -165,7 +165,6 @@ input, select, textarea { font: inherit; color: inherit; }
 .kiraan { font-size: .8rem; font-weight: 700; }
 .minggu-bawah .btn-putih { margin-left: auto; }
 .baris-alat { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .4rem 0 .8rem; font-size: .9rem; font-weight: 600; }
-.baris-alat > button { margin-left: auto; }
 .bilangan { background: #ffefd8; color: #8a4a12; border-radius: .4rem; padding: 0 .4rem; font-size: .75rem; margin-left: .3rem; }
 .suis { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--redup); cursor: pointer; }
 .suis input { position: absolute; opacity: 0; }

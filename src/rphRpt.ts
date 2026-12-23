@@ -1,7 +1,7 @@
 import type { Rph } from './rph.ts'
 import { isiDaripadaSp, kriteriaDaripadaObjektif } from './kurikulum.ts'
-import { spMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
-import { barisRptT4, pelajaranSk, teksSp } from './rptAktiviti.ts'
+import { senaraiMinggu, spMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
+import { barisRptT4, cadanganAktiviti, cadanganAktivitiT1, pelajaranSk, teksSp } from './rptAktiviti.ts'
 import type { SpRpt } from './rpt2027.ts'
 
 /** Bahagian ke-i daripada n bahagian senarai (agihan berturutan, sama seperti agihan SP kepada slot kelas). */
@@ -25,11 +25,13 @@ export function kurikulumRpt(tingkatan: string, minggu: MingguSekolah | undefine
   if (!minggu) return
   if (tingkatan === '1') {
     const sp = spSlot.length ? spSlot : spMinggu(minggu, pep)
-    return sp.length ? isiDaripadaSp(sp) : undefined
+    if (!sp.length) return
+    // Aktiviti cadangan RPT (templat RPH) bagi SP pertama slot ini.
+    return { ...isiDaripadaSp(sp), aktiviti: cadanganAktivitiT1(sp[0], senaraiMinggu.indexOf(minggu)).map(a => a.teks).join('\n') }
   }
   if (tingkatan !== '4') return
   const baris = barisRptT4(pep).find(b => b.w.minggu === minggu.minggu)
-  const item = bahagian((baris?.pelajaran ?? []).flatMap(p => p.sp.map(kod => ({ t: pelajaranSk(p.sk), sk: p.sk, kod }))), i, n)
+  const item = bahagian((baris?.pelajaran ?? []).flatMap(p => p.sp.map(kod => ({ p, t: pelajaranSk(p.sk), sk: p.sk, kod }))), i, n)
   if (!item.length) return
   const objektif: string[] = []
   const sp: string[] = []
@@ -45,6 +47,7 @@ export function kurikulumRpt(tingkatan: string, minggu: MingguSekolah | undefine
     bidang: unik(item.map(x => x.t?.bidang ?? '').filter(Boolean)).join(' / '),
     tajuk: unik(item.map(x => x.t?.topik[0] ?? x.t?.nama ?? '').filter(Boolean)).join(' / '),
     sk: unik(item.flatMap(x => x.t?.sk ?? [x.sk])).join('\n'),
+    aktiviti: cadanganAktiviti({ ...item[0].p, sp: item.filter(x => x.p === item[0].p).map(x => x.kod) }, senaraiMinggu.indexOf(minggu), item[0].t).map(a => a.teks).join('\n'),
     sp: unik(sp).join('\n'), objektif: obj.join('\n'), kriteria: obj.map(kriteriaDaripadaObjektif).join('\n'),
   }
 }
