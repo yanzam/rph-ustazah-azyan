@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { BookOpenCheck, Printer, Search, X } from 'lucide-react'
-import { barisRptT4, cadanganAktiviti, pelajaranSk, teksSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
+import { BookOpenCheck, FileDown, Search, X } from 'lucide-react'
+import { barisRptT4, cadanganAktiviti, pelajaranSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
 import type { Konteks } from './Ruang.tsx'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
@@ -41,12 +40,22 @@ export function RptUtama({ k }: { k: Konteks }) {
 
 function PanelRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutup: () => void }) {
   const [cari, setCari] = useState('')
+  const [sibuk, setSibuk] = useState(false)
   const q = normal(cari)
+  async function muatPdf() {
+    setSibuk(true)
+    try {
+      const [{ pdfRpt, namaFailRpt }, { muatTurun }] = await Promise.all([import('./pdfRpt.ts'), import('./dokumen.ts')])
+      muatTurun(await pdfRpt(tingkatan), namaFailRpt(tingkatan))
+    } catch (error) {
+      k.maklum(error instanceof Error ? error.message : 'PDF RPT tidak dapat dijana.', true)
+    } finally { setSibuk(false) }
+  }
   return <div className="lapisan" role="dialog" aria-modal="true" aria-label={'RPT Tingkatan ' + tingkatan} onClick={e => { if (e.target === e.currentTarget) tutup() }}>
     <div className="panel-kecil panel-rpt">
       <header className="kepala-borang">
         <div><h2>RPT Tingkatan {tingkatan}</h2><p className="redup kecil">{tingkatan === '1' ? 'KP2027 · mengikut minggu persekolahan' : tingkatan === '4' ? 'RPT 2027 · KSSM · mengikut minggu persekolahan' : 'Senarai pelajaran mengikut templat RPH'}</p></div>
-        <div className="tindakan-rpt"><button type="button" className="btn-garis" onClick={() => window.print()}><Printer size={16} />Cetak</button>
+        <div className="tindakan-rpt"><button type="button" className="btn-garis" disabled={sibuk} onClick={() => void muatPdf()}><FileDown size={16} />{sibuk ? 'Menjana…' : 'PDF'}</button>
         <button type="button" className="btn-ikon" aria-label="Tutup" onClick={tutup}><X /></button></div>
       </header>
       <div className="isi-panel-rpt">
@@ -58,7 +67,6 @@ function PanelRpt({ k, tingkatan, tutup }: { k: Konteks; tingkatan: string; tutu
         {tingkatan === '1' ? <RptT1 k={k} q={q} tutup={tutup} /> : tingkatan === '4' ? <RptT4 k={k} q={q} tutup={tutup} /> : <RptTemplat tingkatan={tingkatan} q={q} />}
       </div>
     </div>
-    {createPortal(<CetakRpt tingkatan={tingkatan} />, document.body)}
   </div>
 }
 
@@ -127,36 +135,4 @@ function RptT4({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
       {b.w.jenis !== 'cuti' && <button className="pautan kecil" onClick={() => { k.setMinggu(b.w); k.buka('jana'); tutup() }}>Jana →</button>}
     </li>)}</ol>
   </>
-}
-
-/** Versi cetak RPT (jadual penuh, landskap). Hanya kelihatan semasa mencetak. */
-function CetakRpt({ tingkatan }: { tingkatan: string }) {
-  const kepala = <header className="kepala-cetak">
-    <img src={logoKpm} alt="" /><div><p>KEMENTERIAN PENDIDIKAN MALAYSIA</p><h1>RANCANGAN PENGAJARAN TAHUNAN 2027</h1><p>PENDIDIKAN ISLAM · TINGKATAN {tingkatan}</p></div><img src={logoSekolah} alt="" />
-  </header>
-  if (tingkatan === '4') return <div className="cetak-rpt">{kepala}
-    <table><thead><tr><th>Minggu</th><th>Tajuk / Standard Kandungan</th><th>Standard Pembelajaran</th><th>Cadangan Aktiviti</th><th>Nilai / Catatan</th></tr></thead>
-      <tbody>{barisRptT4.flatMap((b, i) => b.pelajaran.length ? b.pelajaran.map((p, j) => { const t = pelajaranSk(p.sk); return <tr key={b.w.minggu + p.sk}>
-        {j === 0 && <td rowSpan={b.pelajaran.length} className="sel-minggu"><b>M{b.w.minggu}</b><br />{julatMinggu(b.w)}</td>}
-        <td><b>{t?.nama}</b><div dir="rtl">{p.sk} {teksSk(t)}</div></td>
-        <td dir="rtl">{p.sp.map(s => <div key={s}>{s} {teksSpT4(t, s)}</div>)}</td>
-        <td dir="rtl"><ol>{cadanganAktiviti(p, i, t).map((a, n) => <li key={n} dir={/^Teknik /.test(a.teks) ? 'ltr' : undefined}>{a.teks}</li>)}</ol></td>
-        {j === 0 && <td rowSpan={b.pelajaran.length}>{b.nilai}{b.w.jenis !== 'pdp' ? <><br />{labelJenis(b.w)}</> : null}</td>}
-      </tr> }) : [<tr key={b.w.minggu} className="baris-cuti"><td className="sel-minggu"><b>M{b.w.minggu}</b><br />{julatMinggu(b.w)}</td><td colSpan={4}>{b.w.nota?.split('\n')[0] || labelJenis(b.w)}</td></tr>])}</tbody></table>
-    <TandatanganCetak /></div>
-  if (tingkatan === '1') return <div className="cetak-rpt">{kepala}
-    <table><thead><tr><th>Minggu</th><th>Bidang / Tajuk</th><th>Standard Pembelajaran</th><th>Objektif</th></tr></thead>
-      <tbody>{senaraiMinggu.map(w => { const sp = (w.sp ?? []).map(kod => spRpt[kod]).filter(Boolean); return sp.length ? sp.map((s, j) => <tr key={w.minggu + s.kod}>
-        {j === 0 && <td rowSpan={sp.length} className="sel-minggu"><b>M{w.minggu}</b><br />{julatMinggu(w)}</td>}
-        <td dir="rtl"><b>{s.bidang}</b><div>{s.tajuk}</div></td><td dir="rtl">{s.kod} {s.subbidang}</td><td dir="rtl">{s.objektif.map(o => <div key={o}>{o.split('\n')[0]}</div>)}</td>
-      </tr>) : <tr key={w.minggu} className="baris-cuti"><td className="sel-minggu"><b>M{w.minggu}</b><br />{julatMinggu(w)}</td><td colSpan={3}>{w.nota?.split('\n')[0] || labelJenis(w)}</td></tr> })}</tbody></table>
-    <TandatanganCetak /></div>
-  return <div className="cetak-rpt">{kepala}
-    <table><thead><tr><th>No</th><th>Tajuk</th><th>Standard Kandungan</th><th>Standard Pembelajaran</th></tr></thead>
-      <tbody>{(pelajaranTemplat[tingkatan] ?? []).map(p => <tr key={p.no}><td className="sel-minggu">{p.no}</td><td><b>{p.nama}</b><div dir="rtl">{p.bidang}</div></td><td dir="rtl">{p.sk.join(' ')}</td><td dir="rtl">{p.sp.map(s => <div key={s}>{s}</div>)}</td></tr>)}</tbody></table>
-    <TandatanganCetak /></div>
-}
-
-function TandatanganCetak() {
-  return <footer className="tandatangan-cetak">{['Disediakan oleh', 'Disemak oleh', 'Disahkan oleh'].map((l, i) => <div key={l}><p>{l}:</p><p className="garis-ttd" /><p>Nama:</p><p>Jawatan: {['Guru Mata Pelajaran', 'Ketua Panitia', 'Pengetua'][i]}</p><p>Tarikh:</p></div>)}</footer>
 }
