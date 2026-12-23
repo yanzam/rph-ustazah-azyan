@@ -533,3 +533,7 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .kunci-ai input { flex: 1 1 14rem; }
 .nota-ai { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .82rem; display: grid; gap: .3rem; }
 .nota-ai a { display: inline-flex; align-items: center; gap: .2rem; }
+.tick-aktiviti { border: 1px solid #ece4f7; border-radius: .6rem; padding: .4rem .6rem; background: #fcfaff; }
+.tick-aktiviti > summary { cursor: pointer; font-size: .9rem; color: #6b5a8e; padding: .2rem 0; }
+.tick-aktiviti[open] > summary { margin-bottom: .4rem; }
+.tick-aktiviti .bidang-sp p { margin: .4rem 0 .2rem; font-size: .85rem; }

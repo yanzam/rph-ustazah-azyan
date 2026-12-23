@@ -40,3 +40,14 @@ test('elemenSesuai: aras, peta dan nilai ikut objektif dan bidang', () => {
   assert.equal(f.peta, 'بوءيه برݢندا')
   assert.ok(f.pak21.includes('كرجا سڤاسوقن'))
 })
+
+test('Hari tanpa PdP (orientasi / program): elemen kosong dan status Lengkap', () => {
+  const orientasi = senaraiMinggu.find(m => m.jenis === 'orientasi')
+  const r = janaRph(slot4, orientasi, orientasi.mula, 'x', 28)
+  for (const m of medanElemen) assert.equal(r[m], '', m)
+  assert.equal(r.status, 'Lengkap')
+  const p = janaRph(slot4, w(3), w(3).mula, 'x', 28, undefined, kurikulumRpt('4', w(3), pep), true, { nama: 'HARI SUKAN' })
+  assert.equal(p.tajuk, 'HARI SUKAN')
+  for (const m of medanElemen) assert.equal(p[m], '', m)
+  assert.equal(p.status, 'Lengkap')
+})

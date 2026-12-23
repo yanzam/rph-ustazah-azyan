@@ -25,8 +25,8 @@ export function normal(rekod: Partial<Rph>): Rph {
 export function salinRph(asal: Rph): Rph {
   return { ...Object.fromEntries(kunci.map(key => [key, asal[key] ?? ''])), status: 'Draf' } as Rph
 }
-/** Medan yang tidak wajib bagi RPH hari khas (minggu orientasi, peperiksaan, ujian, program sekolah). */
-export const tidakWajibKhas: Medan[] = ['sk', 'sp']
+/** Medan yang tidak wajib bagi RPH hari tanpa PdP (minggu orientasi, peperiksaan, program sekolah): hanya topik dan aktiviti. */
+export const tidakWajibKhas: Medan[] = ['bidang', 'sk', 'sp', 'objektif', 'kriteria']
 /** Medan wajib yang masih kosong. khas = hari tanpa PdP biasa, SK dan SP tidak perlu diisi. */
 export function belumLengkap(r: Rph, khas = false): Medan[] {
   return wajibLengkap.filter(key => !(khas && tidakWajibKhas.includes(key)) && !r[key]?.trim())

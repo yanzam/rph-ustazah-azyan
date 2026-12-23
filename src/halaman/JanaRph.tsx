@@ -83,7 +83,7 @@ export function JanaRph({ k }: { k: Konteks }) {
     }
   }
 
-  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan, kurikulumSlot(senarai, s, m, pep))
+  const bina = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan, kurikulumSlot(senarai, s, m, pep), true, s.program)
   /** Rangka untuk borang sebelum dijana: maklumat kelas sahaja, elemen RPH kosong sehingga Jana ditekan. */
   const rangka = (s: SlotMinggu) => janaRph(s.slot, m, s.tarikh, TEMPAT_LALAI, hadir[s.slot.id + s.tarikh], s.peperiksaan, undefined, false)
   async function jana(sasaran: SlotMinggu[]) {
