@@ -1,0 +1,120 @@
+// Pembantu AI (Google Gemini API, free tier sahaja).
+// Pendekatan hibrid: SK, SP dan objektif datang daripada pangkalan data RPT/templat (tidak diubah oleh AI).
+// AI hanya menyusun kriteria kejayaan, aktiviti (daripada senarai aktiviti templat RPH) dan elemen RPH
+// (dipilih daripada senarai pilihan templat). Dipanggil hanya apabila guru menekan butang Jana AI.
+//
+// Free tier: gunakan kunci API daripada Google AI Studio bagi projek TANPA akaun pengebilan (billing).
+// Had tambahan di bawah memastikan penggunaan kekal jauh di bawah kuota percuma.
+
+const MODEL_AI_ = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const HAD_AI_HARIAN_ = 40;
+const HAD_AI_MINIT_ = 5;
+
+function urusAi_(body, store) {
+  if (body.action === 'ai.status') return { aktif: !!store.getProperty('GEMINI_KEY'), kiraan: kiraanAi_(store).kiraan, had: HAD_AI_HARIAN_ };
+  if (body.action === 'ai.kunci') {
+    const kunci = typeof body.kunci === 'string' ? body.kunci.trim() : '';
+    if (!kunci) { store.deleteProperty('GEMINI_KEY'); return { aktif: false }; }
+    if (!/^[A-Za-z0-9_\-]{30,80}$/.test(kunci)) return { error: 'Format kunci API tidak sah.' };
+    store.setProperty('GEMINI_KEY', kunci);
+    return { aktif: true };
+  }
+  if (body.action === 'ai.jana') return janaAi_(body, store);
+  return { error: 'Tindakan tidak dikenali.' };
+}
+
+function kiraanAi_(store) {
+  const hari = Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  const [tarikh, n] = String(store.getProperty('AI_KIRAAN') || '').split('|');
+  return { hari, kiraan: tarikh === hari ? Number(n) || 0 : 0 };
+}
+
+function teksAi_(v, had) {
+  return typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, had) : '';
+}
+function senaraiAi_(v, hadItem, hadTeks) {
+  return Array.isArray(v) ? v.map(x => teksAi_(x, hadTeks)).filter(Boolean).slice(0, hadItem) : [];
+}
+
+function janaAi_(body, store) {
+  const kunci = store.getProperty('GEMINI_KEY');
+  if (!kunci) return { error: 'Kunci Gemini API belum disimpan. Tetapkan dalam Tetapan.' };
+  const k = kiraanAi_(store);
+  if (k.kiraan >= HAD_AI_HARIAN_) return { error: 'Had harian Jana AI (' + HAD_AI_HARIAN_ + ') telah dicapai. Cuba esok.' };
+  const cache = CacheService.getScriptCache();
+  const minit = Number(cache.get('ai:minit') || 0);
+  if (minit >= HAD_AI_MINIT_) return { error: 'Terlalu banyak permintaan AI. Tunggu seminit.' };
+
+  const d = body.data || {};
+  const data = {
+    tingkatan: /^[1-5]$/.test(String(d.tingkatan)) ? String(d.tingkatan) : '',
+    bidang: teksAi_(d.bidang, 300), tajuk: teksAi_(d.tajuk, 300), sk: teksAi_(d.sk, 1500), sp: teksAi_(d.sp, 1500),
+    objektif: teksAi_(d.objektif, 1500), minit: Math.max(0, Math.min(180, Number(d.minit) || 0)),
+    aktiviti: senaraiAi_(d.aktiviti, 120, 300),
+  };
+  if (!data.tingkatan || !data.sp || !data.objektif) return { error: 'SP dan objektif daripada RPT perlu diisi dahulu.' };
+  const pilihan = {};
+  ['peta', 'aras', 'kbat', 'pentaksiran', 'pak21', 'emk', 'bbm', 'nilai'].forEach(m => { pilihan[m] = senaraiAi_((d.pilihan || {})[m], 40, 120); });
+
+  const sifat = { kriteria: { type: 'array', items: { type: 'string' } }, aktiviti: { type: 'array', items: { type: 'string' } } };
+  Object.keys(pilihan).forEach(m => { sifat[m] = { type: 'array', items: pilihan[m].length ? { type: 'string', enum: pilihan[m] } : { type: 'string' } }; });
+  const skema = { type: 'object', properties: sifat, required: Object.keys(sifat) };
+
+  const arahan = [
+    'Anda pembantu guru Pendidikan Islam sekolah menengah di Malaysia (KSSM / DK 2027, KPM).',
+    'Sediakan bahagian RPH berdasarkan data kurikulum di bawah SAHAJA. Jangan ubah, tambah atau reka SK, SP atau objektif.',
+    'Semua teks dalam tulisan Jawi, gaya bahasa RPH rasmi.',
+    'kriteria: satu kriteria kejayaan bagi setiap objektif, mengikut turutan objektif, setiap satu bermula dengan "داڤت".',
+    'aktiviti: 5 hingga 8 baris mengikut turutan Induksi, Langkah 1, Langkah 2 (dan Amali/Hafazan jika sesuai), Penutup.',
+    'Setiap baris aktiviti MESTI diambil daripada SENARAI AKTIVITI TEMPLAT; boleh disesuaikan sedikit dengan menyebut tajuk atau bahan pelajaran ini, tetapi jangan reka aktiviti baharu. Jangan letak nombor atau tanda "-" di depan.',
+    'Pastikan aktiviti munasabah untuk tempoh ' + (data.minit || 60) + ' minit.',
+    'peta, aras, kbat, pentaksiran, pak21, emk, bbm, nilai: pilih 1 hingga 3 nilai paling sesuai bagi setiap satu, HANYA daripada senarai pilihan yang diberi.',
+    '',
+    'DATA KURIKULUM (daripada RPT / templat RPH):',
+    'Tingkatan: ' + data.tingkatan,
+    'Bidang: ' + data.bidang,
+    'Topik: ' + data.tajuk,
+    'Standard Kandungan:\n' + data.sk,
+    'Standard Pembelajaran:\n' + data.sp,
+    'Objektif:\n' + data.objektif,
+    '',
+    'SENARAI AKTIVITI TEMPLAT (tajuk dalam huruf besar ialah peringkat):',
+    data.aktiviti.join('\n'),
+    '',
+    'SENARAI PILIHAN ELEMEN:',
+    Object.keys(pilihan).map(m => m + ': ' + pilihan[m].join(' | ')).join('\n'),
+  ].join('\n');
+
+  cache.put('ai:minit', String(minit + 1), 60);
+  let akhir = '';
+  for (const model of MODEL_AI_) {
+    for (const denganSkema of [true, false]) {
+      const config = { responseMimeType: 'application/json', temperature: 0.4 };
+      if (denganSkema) config.responseJsonSchema = skema;
+      const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': kunci },
+        payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: arahan }] }], generationConfig: config }),
+      });
+      const kod = res.getResponseCode();
+      if (kod === 200) {
+        store.setProperty('AI_KIRAAN', k.hari + '|' + (k.kiraan + 1));
+        let hasil;
+        try {
+          const json = JSON.parse(res.getContentText());
+          const teks = ((((json.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+          hasil = JSON.parse(teks.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+        } catch (e) { return { error: 'Jawapan AI tidak dapat dibaca. Cuba lagi.' }; }
+        const ai = { kriteria: senaraiAi_(hasil.kriteria, 12, 400), aktiviti: senaraiAi_(hasil.aktiviti, 12, 400) };
+        Object.keys(pilihan).forEach(m => { ai[m] = senaraiAi_(hasil[m], 5, 120).filter(v => !pilihan[m].length || pilihan[m].indexOf(v) >= 0); });
+        return { ai, model, kiraan: k.kiraan + 1, had: HAD_AI_HARIAN_ };
+      }
+      if (kod === 401 || kod === 403) return { error: 'Kunci Gemini API ditolak. Semak kunci dalam Tetapan.' };
+      akhir = String(kod);
+      // 400 dengan skema: cuba sekali lagi tanpa skema. 404 (model tiada) / 429 (kuota percuma model ini habis): model seterusnya.
+      if (!(kod === 400 && denganSkema)) break;
+    }
+  }
+  if (akhir === '429') return { error: 'Kuota percuma Gemini telah habis buat masa ini. Cuba lagi kemudian.' };
+  return { error: 'Gemini tidak dapat menjana sekarang (' + akhir + '). Cuba lagi kemudian.' };
+}

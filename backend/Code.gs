@@ -2,6 +2,13 @@ function doPost(event) {
   const lock = LockService.getScriptLock();
   try {
     const body = JSON.parse(event.postData.contents);
+    // Pembantu AI dijalankan tanpa kunci skrip supaya panggilan Gemini (beberapa saat) tidak menyekat permintaan lain.
+    if (typeof body.action === 'string' && body.action.indexOf('ai.') === 0) {
+      if (typeof body.token !== 'string' || !/^[0-9a-f-]{72}$/i.test(body.token) || !CacheService.getScriptCache().get('sesi:' + body.token)) {
+        return reply_({ error: 'Sesi tamat. Sila masuk semula.', code: 'SESI_TAMAT' });
+      }
+      return reply_(urusAi_(body, PropertiesService.getScriptProperties()));
+    }
     if (!lock.tryLock(5000)) return reply_({ error: 'Sistem sibuk. Cuba lagi.' });
     try {
       const store = PropertiesService.getScriptProperties();

@@ -4,6 +4,7 @@ import type { Konteks } from '../Ruang.tsx'
 import type { Balasan } from '../api.ts'
 import { namaSekolah } from '../rph.ts'
 import { NotifikasiTetapan } from '../NotifikasiTetapan.tsx'
+import { AiTetapan } from '../AiTetapan.tsx'
 
 export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
   const [pautan, setPautan] = useState('')
@@ -91,6 +92,8 @@ export function Tetapan({ k, keluar }: { k: Konteks; keluar: () => void }) {
           <option value="auto">Muat naik PDF secara automatik bila RPH Lengkap</option>
         </select></label>
     </section>
+
+    <AiTetapan k={k} />
 
     <NotifikasiTetapan k={k} />
 

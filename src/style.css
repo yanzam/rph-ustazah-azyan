@@ -522,3 +522,14 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .isi-rpt .aktiviti-rpt li span[dir=rtl] { text-align: right; font-family: 'Noto Naskh Arabic', serif; }
 .isi-rpt .aktiviti-rpt li small { grid-column: 1; grid-row: 1; }
 .isi-rpt .aktiviti-rpt li span { grid-column: 2; grid-row: 1; }
+
+/* Jana dengan AI */
+.bar-ai { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; margin: .1rem 0 .7rem; padding: .65rem .75rem; border-radius: .9rem; background: linear-gradient(120deg, #f6f0ff, #fdf2f8); border: 1px solid var(--sempadan); }
+.bar-ai small { flex: 1 1 16rem; line-height: 1.35; }
+.btn-ai { display: inline-flex; align-items: center; gap: .4rem; border: 0; border-radius: .7rem; padding: .55rem .95rem; font-weight: 700; color: #fff; background: linear-gradient(120deg, #9b7fd6, #d77fb3); box-shadow: 0 4px 12px var(--bayang); white-space: nowrap; }
+.btn-ai:hover:not(:disabled) { filter: brightness(1.05); }
+.btn-ai:disabled { opacity: .75; cursor: progress; }
+.kunci-ai { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0; }
+.kunci-ai input { flex: 1 1 14rem; }
+.nota-ai { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .82rem; display: grid; gap: .3rem; }
+.nota-ai a { display: inline-flex; align-items: center; gap: .2rem; }

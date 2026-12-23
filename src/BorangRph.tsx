@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Eye, Save, X } from 'lucide-react'
+import { Eye, Save, Sparkles, Undo2, X } from 'lucide-react'
+import { dataAi, gunaHasilAi } from './ai.ts'
 import type { Konteks } from './Ruang.tsx'
 import { belumLengkap, labelKelas, medan, type Medan, type Rph, type Status } from './rph.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
@@ -45,6 +46,8 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
   const [pilihKriteria, setPilihKriteria] = useState<Set<number>>(new Set())
   const [sibuk, setSibuk] = useState(false)
   const [ralat, setRalat] = useState('')
+  const [janaAi, setJanaAi] = useState(false)
+  const [sebelumAi, setSebelumAi] = useState<Rph>()
   const minggu = mingguBagiTarikh(r.tarikh)
   const slotHari = slotPadaTarikh(r.tarikh, slotRph(k.operasi))
   const minit = tempoh(r.mula, r.tamat)
@@ -143,6 +146,32 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     setPilihObjektif(new Set()); setPilihKriteria(new Set())
   }
 
+  /**
+   * Jana dengan AI (hanya apabila butang ditekan). Hibrid: SK/SP/objektif kekal daripada RPT; jika Tingkatan 1 belum
+   * pilih SP, SP minggu ini daripada RPT diisi dahulu. Gemini menyusun kriteria, aktiviti (daripada senarai templat)
+   * dan elemen (daripada pilihan templat). Hasil boleh dibatalkan atau diubah secara manual.
+   */
+  async function janaDenganAi() {
+    setRalat('')
+    let asas = r
+    if (r.tingkatan === '1' && !kodDipilih.size && spCadangan.length) asas = { ...r, ...isiDaripadaSp(spCadangan) }
+    if (!asas.tingkatan) { setRalat('Pilih tingkatan dahulu.'); return }
+    if (!asas.sp.trim() || !asas.objektif.trim()) {
+      setRalat(asas.tingkatan === '1' ? 'Pilih SP daripada RPT dahulu.' : 'Pilih pelajaran dan tanda SP / objektif daripada template dahulu.')
+      return
+    }
+    setJanaAi(true)
+    try {
+      const hasil = await k.akses('ai.jana', { data: dataAi(asas, minit ?? 0, aktivitiTemplat, pilihanTemplat) })
+      if (!hasil.ai) throw new Error('Tiada hasil daripada AI.')
+      setSebelumAi(r)
+      setR(gunaHasilAi(asas, hasil.ai, pilihanTemplat))
+      k.maklum('Kriteria, aktiviti dan elemen dijana dengan AI. Semak dan ubah jika perlu.')
+    } catch (error) {
+      setRalat(error instanceof Error ? error.message : 'Jana AI gagal.')
+    } finally { setJanaAi(false) }
+  }
+
   async function simpan(event: FormEvent) {
     event.preventDefault()
     setRalat('')
@@ -237,6 +266,11 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
         </fieldset>
 
         <fieldset><legend>Kandungan pengajaran</legend>
+          <div className="bar-ai">
+            <button type="button" className="btn-ai" disabled={janaAi} onClick={() => void janaDenganAi()}><Sparkles size={16} />{janaAi ? 'AI sedang menjana…' : 'Jana dengan AI'}</button>
+            {sebelumAi && !janaAi && <button type="button" className="btn-garis kecil" onClick={() => { setR(sebelumAi); setSebelumAi(undefined) }}><Undo2 size={15} />Batal hasil AI</button>}
+            <small className="redup">Gemini (free tier) menyusun kriteria, aktiviti dan elemen berdasarkan SK/SP/objektif daripada RPT. SK, SP dan objektif tidak diubah.</small>
+          </div>
           <p className="redup">Satu baris = satu item dalam jadual RPH. Tanda kotak untuk memadam beberapa item sekali gus, atau tekan × untuk padam satu. Menanda objektif turut menanda kriteria kejayaannya.</p>
           <div className="grid-medan">
             <Kumpulan label={medan.objektif} lebar><SenaraiBaris label="Objektif" nilai={r.objektif} ubah={ubahObjektif} pilihan={pilihObjektif} setPilihan={tandaObjektif} padamDipilih={padamObjektif} /></Kumpulan>

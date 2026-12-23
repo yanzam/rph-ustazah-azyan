@@ -7,6 +7,7 @@ export type Balasan = {
   token?: string; error?: string; code?: string; nama?: string; id?: string; status?: string; url?: string
   pautan?: string; drive?: Partial<DriveRph> & { url: string }
   kunci?: string; rahsia?: string; aktif?: boolean; jenis?: { harian: boolean; jumaat: boolean; kelas: boolean }
+  ai?: import('./ai.ts').HasilAi; model?: string; kiraan?: number; had?: number
 }
 export type Akses = (action: string, payload?: Record<string, unknown>) => Promise<Balasan>
 

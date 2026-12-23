@@ -81,6 +81,18 @@ export async function mockRequest(action: string, p: Record<string, unknown>): P
       return { drive }
     }
     case 'dskp.import': return { diimport: 0, dilangkau: 0 }
+    case 'ai.status': return { aktif: true, kiraan: 0, had: 40 }
+    case 'ai.kunci': return { aktif: !!p.kunci }
+    case 'ai.jana': {
+      // Olok-olok: pilih baris templat secara tetap supaya aliran boleh diuji tanpa Gemini.
+      const d = p.data as { objektif: string; aktiviti: string[]; pilihan: Record<string, string[]> }
+      const item = d.aktiviti.filter(a => !/^[A-Z&\s\d]+$/.test(a))
+      return { model: 'olok-olok', ai: {
+        kriteria: d.objektif.split('\n').filter(Boolean).map(o => 'داڤت ' + o.replace(/^\d+\.\s*/, '')),
+        aktiviti: [item[1], item[8], item[12], item[16], item.at(-6)].filter(Boolean) as string[],
+        ...Object.fromEntries(Object.entries(d.pilihan).map(([k, v]) => [k, v.slice(0, 2)])),
+      } }
+    }
   }
   return ralat('Tindakan tidak dikenali: ' + action)
 }
