@@ -1,14 +1,14 @@
-const CACHE = 'rph-azyan-v3';
+const CACHE = 'rph-azyan-v4';
 const KONFIG = 'rph-noti';
 const SHELL = ['./', './ikon-192.png', './apple-touch-icon.png', './logo-rph.webp', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(Promise.all([
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== KONFIG).map(key => caches.delete(key)))),
+    caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('rph-azyan-') && key !== CACHE).map(key => caches.delete(key)))),
     self.clients.claim(),
   ]));
 });
@@ -16,7 +16,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   if (new URL(event.request.url).pathname.endsWith('/noti-konfig')) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  if (!event.request.url.startsWith(self.registration.scope)) return;
+  const request = event.request.mode === 'navigate' ? new Request(event.request, { cache: 'no-store' }) : event.request;
+  event.respondWith(fetch(request).catch(() => caches.match(event.request)));
 });
 
 // Push tanpa muatan: ambil mesej sebenar daripada backend menggunakan rahsia langganan peranti ini.
