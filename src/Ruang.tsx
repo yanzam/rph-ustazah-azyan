@@ -52,7 +52,6 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
   const [borang, setBorang] = useState<Rph>()
   const [lihat, setLihat] = useState<Rph>()
   const [mesej, setMesej] = useState<{ teks: string; ralat?: boolean }>()
-  const [memuat, setMemuat] = useState(true)
 
   const maklum = useCallback((teks: string, ralat?: boolean) => {
     setMesej({ teks, ralat })
@@ -77,7 +76,7 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
         ])
       } catch (error) {
         maklum(error instanceof Error ? error.message : 'Data tidak dapat dimuatkan.', true)
-      } finally { setMemuat(false) }
+      }
     })()
   }, [])
 
@@ -118,8 +117,7 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
         <button className="cip-minggu" onClick={() => k.buka('jana')}><CalendarDays size={15} />Minggu {minggu.minggu} · 2027</button>
       </header>
       <main className="kandungan">
-        {memuat ? <p className="memuat">Memuatkan data…</p> :
-          halaman === 'utama' ? <Utama k={k} /> :
+        {halaman === 'utama' ? <Utama k={k} /> :
           halaman === 'jana' ? <JanaRph k={k} /> :
           halaman === 'arkib' ? <Arkib k={k} /> :
           halaman === 'jadual' ? <JadualMengajar k={k} /> :
