@@ -17,7 +17,7 @@ export function KalendarBulanan({ k, pep }: { k: Konteks; pep: TarikhPeperiksaan
   const ditapis = (p: Peristiwa) => tapis === 'semua' || p.jenis === tapis || (tapis === 'cuti' && p.jenis === 'umum')
   const perHari = (t: string) => peristiwa.filter(p => p.rujukan <= t && t <= p.tamat && ditapis(p))
   const mula = iso(b)
-  const offset = hariDalamMinggu(mula)
+  const offset = (hariDalamMinggu(mula) + 6) % 7
   const bil = new Date(Date.UTC(2027, b + 1, 0)).getUTCDate()
   const petak = Array.from({ length: Math.ceil((offset + bil) / 7) * 7 }, (_, i) => tambahHari(mula, i - offset))
   const detail = perHari(pilih)
@@ -30,7 +30,7 @@ export function KalendarBulanan({ k, pep }: { k: Konteks; pep: TarikhPeperiksaan
       <button className="btn-ikon" aria-label="Bulan seterusnya" disabled={b === 11} onClick={() => tukarBulan(b + 1)}><ChevronRight /></button>
     </div>
     <div className="segmen">{([['semua','Semua'],['cuti','Cuti'],['ujian','UPSA/UASA'],['aktiviti','Aktiviti']] as const).map(([id, label]) => <button key={id} className={id === tapis ? 'aktif' : ''} onClick={() => setTapis(id)}>{label}</button>)}</div>
-    <div className="petak-kalendar">{['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'].map(h => <div key={h} className="nama-hari-kalendar">{h}</div>)}
+    <div className="petak-kalendar">{['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(h => <div key={h} className="nama-hari-kalendar">{h}</div>)}
       {petak.map(t => {
         const luar = t.slice(0,7) !== mula.slice(0,7)
         const minggu = mingguBagiTarikh(t)
