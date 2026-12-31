@@ -4,6 +4,7 @@ import type { Akses } from './api.ts'
 import { operasiKosong, type Operasi } from './operasi.ts'
 import { normal, type Rph } from './rph.ts'
 import type { Dskp } from './kurikulum.ts'
+import { selarasHariSekolah } from './notifikasi.ts'
 import { mingguSemasa, type MingguSekolah } from './minggu.ts'
 import { Utama } from './halaman/Utama.tsx'
 import { JanaRph } from './halaman/JanaRph.tsx'
@@ -38,7 +39,7 @@ const menu: { id: Halaman; label: string; ikon: ReactNode; mudah?: boolean }[] =
   { id: 'jana', label: 'Jana RPH', ikon: <Sparkles />, mudah: true },
   { id: 'arkib', label: 'Arkib RPH', ikon: <Archive />, mudah: true },
   { id: 'jadual', label: 'Jadual Mengajar', ikon: <CalendarRange />, mudah: true },
-  { id: 'takwim', label: 'Takwim 2027', ikon: <CalendarDays /> },
+  { id: 'takwim', label: 'Takwim 2027', ikon: <CalendarDays />, mudah: true },
   { id: 'tetapan', label: 'Tetapan', ikon: <Settings />, mudah: true },
 ]
 
@@ -71,6 +72,7 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
       try {
         await Promise.all([
           muatRekod(), muatOperasi(),
+          selarasHariSekolah(akses).catch(() => undefined),
           akses('rph.rujukan').then(h => setDskp(h.dskp ?? [])).catch(() => setDskp([])),
           akses('drive.mod').then(h => setAutoPdf(h.autoPdf === true)).catch(() => undefined),
         ])
@@ -124,7 +126,7 @@ export function Ruang({ akses, keluar }: { akses: Akses; keluar: () => void }) {
           halaman === 'takwim' ? <Takwim k={k} /> : <Tetapan k={k} keluar={keluar} />}
       </main>
     </div>
-    <nav className="bawah">{menu.filter(m => m.mudah).map(m => <button key={m.id} className={halaman === m.id ? 'aktif' : ''} onClick={() => k.buka(m.id)}>{m.ikon}<span>{m.label.replace(' Mengajar', '').replace(' RPH', '')}</span></button>)}</nav>
+    <nav className="bawah">{menu.filter(m => m.mudah).map(m => <button key={m.id} className={halaman === m.id ? 'aktif' : ''} onClick={() => k.buka(m.id)}>{m.ikon}<span>{m.label.replace(' Mengajar', '').replace(' RPH', '').replace(' 2027','')}</span></button>)}</nav>
     {borang && <BorangRph k={k} asal={borang} tutup={() => setBorang(undefined)} />}
     {lihat && <PratontonRph k={k} rekod={lihat} tutup={() => setLihat(undefined)} />}
     {mesej && <div className={'toast' + (mesej.ralat ? ' ralat' : '')} role={mesej.ralat ? 'alert' : 'status'}>{mesej.teks}</div>}

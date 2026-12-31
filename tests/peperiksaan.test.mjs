@@ -6,9 +6,9 @@ import { janaRph } from '../src/jana.ts'
 const minggu = n => senaraiMinggu.find(m => m.minggu === n)
 const slot = { id: 's', hari: 1, mula: '08:00', tamat: '09:00', kelas: '1 Arif', tingkatan: '1', murid: 30 }
 
-test('tanpa tetapan, tarikh UPSA dan UASA ikut cadangan RPT', () => {
+test('tanpa tetapan, tarikh UPSA dan UASA ikut takwim sekolah', () => {
   const p = tarikhPeperiksaan()
-  assert.deepEqual(p.map(x => [x.kod, x.mula, x.tamat, x.lalai]), [['UPSA', '2027-05-03', '2027-05-07', true], ['UASA', '2027-10-18', '2027-10-22', true]])
+  assert.deepEqual(p.map(x => [x.kod, x.mula, x.tamat, x.lalai]), [['UPSA', '2027-04-26', '2027-05-14', true], ['UASA', '2027-10-18', '2027-10-29', true]])
   assert.equal(jenisMinggu(minggu(17), p), 'ujian')
 })
 

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { pelajaranTemplat } from './pelajaranT34.ts'
 import { rptTingkatan } from './rptAktiviti.ts'
-import type { TarikhPeperiksaan } from './minggu.ts'
+import { cutiPenggal, julatTarikh, type TarikhPeperiksaan } from './minggu.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
 
@@ -28,7 +28,9 @@ const LAJUR_RPT = [
 function jadualBagi(tingkatan: string, pep: TarikhPeperiksaan[]): Jadual {
   if (tingkatan === '1' || tingkatan === '4') return {
     lajur: LAJUR_RPT, kongsi: [0],
-    baris: rptTingkatan(tingkatan, pep).flatMap((b): Baris[] => {
+    baris: [...rptTingkatan(tingkatan, pep).map(b => ({ mula: b.w.mula, b })), ...cutiPenggal.map(c => ({ mula: c.mula, c }))].sort((a,b) => a.mula.localeCompare(b.mula)).flatMap((item): Baris[] => {
+      if ('c' in item) return [{ kumpulan: 'cuti-' + item.c.mula, penuh: true, sel: [[{ teks: ['—'], tengah: true }], [{ teks: [item.c.nama, julatTarikh(item.c.mula, item.c.tamat)], tengah: true, tebal: true }]] }]
+      const b = item.b
       const minggu: Sel[] = [{ teks: ['M' + b.w.minggu, tarikhPendek(b.w.mula) + ' - ' + tarikhPendek(b.w.tamat)], tengah: true, tebal: true }]
       if (!b.pelajaran.length) return [{ kumpulan: 'w' + b.w.minggu, penuh: true, sel: [minggu, [{ teks: [b.label], tengah: true, tebal: true }]] }]
       return b.pelajaran.map(p => ({

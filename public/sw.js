@@ -1,4 +1,4 @@
-const CACHE = 'rph-azyan-v4';
+const CACHE = 'rph-azyan-v5';
 const KONFIG = 'rph-noti';
 const SHELL = ['./', './ikon-192.png', './apple-touch-icon.png', './logo-rph.webp', './manifest.webmanifest'];
 

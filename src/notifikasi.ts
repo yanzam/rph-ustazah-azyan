@@ -57,3 +57,14 @@ export async function matikan(akses: Akses) {
   await sub.unsubscribe()
   await caches.delete('rph-noti')
 }
+
+/** Selaraskan hari sekolah langganan yang sudah aktif tanpa meminta izin atau menghidupkan notifikasi baharu. */
+export async function selarasHariSekolah(akses: Akses) {
+  const sub = await langgananSemasa()
+  if (!sub) return
+  const status = await akses('noti.status', { endpoint: sub.endpoint })
+  if (!status.aktif) return
+  const json = sub.toJSON()
+  const hasil = await akses('noti.langgan', { endpoint: json.endpoint, kunci: json.keys, jenis: status.jenis, hariSekolah: hariSekolahSetahun() })
+  if (hasil.id && hasil.rahsia) await simpanKonfig(hasil.id, hasil.rahsia)
+}

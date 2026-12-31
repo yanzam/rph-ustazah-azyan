@@ -501,6 +501,7 @@ export const spRpt: Record<string, SpRpt> = {
  }
 }
 export const mingguRpt: MingguRpt[] = [
+ { "minggu": null, "cuti": true, "nota": "CUTI AWAL PERSEKOLAHAN · 3 JANUARI 2027" },
  {
   "minggu": 1,
   "mula": "2027-01-04",
@@ -606,8 +607,7 @@ export const mingguRpt: MingguRpt[] = [
    "5.1.1",
    "6.1.1",
    "7.1.1"
-  ],
-  "cutiSebahagian": "CUTI: 24 FEBRUARI (Rabu): HARI NUZUL AL-QURAN · (4 hari persekolahan)"
+  ]
  },
  {
   "minggu": 9,
@@ -740,7 +740,7 @@ export const mingguRpt: MingguRpt[] = [
   "tamat": "2027-05-07",
   "jenis": "ujian",
   "sp": [],
-  "nota": "UJIAN PERTENGAHAN SESI AKADEMIK (UPSA)\nMinggu cadangan SmartRPH. Tarikh sebenar mengikut takwim sekolah."
+  "nota": "UJIAN PERTENGAHAN SESI AKADEMIK (UPSA)\nTarikh pentaksiran diselaraskan secara automatik mengikut takwim sekolah dan tetapan."
  },
  {
   "minggu": 18,
@@ -1054,7 +1054,7 @@ export const mingguRpt: MingguRpt[] = [
   "tamat": "2027-10-22",
   "jenis": "ujian",
   "sp": [],
-  "nota": "UJIAN AKHIR SESI AKADEMIK (UASA)\nMinggu cadangan SmartRPH. Tarikh sebenar mengikut takwim sekolah."
+  "nota": "UJIAN AKHIR SESI AKADEMIK (UASA)\nTarikh pentaksiran diselaraskan secara automatik mengikut takwim sekolah dan tetapan."
  },
  {
   "minggu": 39,

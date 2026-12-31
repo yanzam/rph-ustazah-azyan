@@ -29,12 +29,13 @@ test('import 53 entri kurikulum dengan rujukan sumber tanpa pendua', () => {
     assert.ok(item.sumber.includes('PDF') && item.sp.length)
   }
 })
-test('import takwim tanpa pendua dan tandakan cuti gantian yang belum disahkan', () => {
+test('import takwim tanpa pendua dan guna cuti Awal Ramadan Johor', () => {
   const {load, rows} = pengimport('Kpm2027.gs', 'importKpm2027B')
   assert.equal(load(), 362)
   assert.equal(load(), 0)
   const data=JSON.parse(rows.find(row=>row[0] === 'KPM-B-2027-02-08')[1])
-  assert.equal(data.perluSemakan, true)
+  assert.equal(data.perluSemakan, false)
+  assert.equal(data.sekolah, false)
 })
 
 

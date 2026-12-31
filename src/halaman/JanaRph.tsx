@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { aktivitiDalamJulat } from '../takwimSekolah2027.ts'
 import { ChevronDown, ChevronLeft, ChevronRight, CloudUpload, Eye, FileText, Minus, Pencil, Plus, Sparkles } from 'lucide-react'
 import { ButangDrive, LihatDrive } from '../DriveRph.tsx'
 import type { Konteks } from '../Ruang.tsx'
@@ -30,7 +31,7 @@ export function slotMinggu(k: Konteks, m: MingguSekolah): SlotMinggu[] {
   return slot.map(s => {
     const tarikh = tarikhSlot(m, s.hari)
     const rekod = k.rekod.find(r => r.tarikh === tarikh && (r.slotId ? r.slotId === s.id : r.kelas === s.kelas && r.mula === s.mula))
-    return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || cutiHari.includes(tarikh), sp: agihan.get(s.id) ?? [], peperiksaan: peperiksaanPada(tarikh, pep), program: programPada(tarikh, k.operasi.program) }
+    return { slot: s, tarikh, hariPendek: namaHari[s.hari], rekod, cuti: m.jenis === 'cuti' || cutiHari.includes(tarikh), sp: agihan.get(s.id) ?? [], peperiksaan: m.jenis === 'cuti' || cutiHari.includes(tarikh) ? undefined : peperiksaanPada(tarikh, pep), program: programPada(tarikh, k.operasi.program) }
   })
 }
 
@@ -127,8 +128,9 @@ export function JanaRph({ k }: { k: Konteks }) {
       </div>
     </section>
 
-    {ujianMinggu.map(p => <div key={p.kod} className="banner"><strong>{p.kod}:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' (tarikh cadangan RPT)' : ''}. RPH pada tarikh ini diisi dengan aktiviti peperiksaan. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah tarikh →</button></div>)}
-    {(m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
+    {ujianMinggu.map(p => <div key={p.kod} className="banner"><strong>{p.kod}:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}{p.lalai ? ' (tarikh takwim sekolah)' : ''}. RPH pada tarikh ini diisi dengan aktiviti peperiksaan. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah tarikh →</button></div>)}
+    {(m.jenis === 'orientasi' || (m.jenis === 'pengukuhan' && !ujianMinggu.length && !spMinggu(m, pep).length)) && <div className="banner"><strong>{labelJenis(m)}.</strong> {m.nota?.split('\n').slice(0, 2).join(' — ')}</div>}
+    {aktivitiDalamJulat(m.mula, m.tamat).length > 0 && <details className="banner"><summary><strong>Aktiviti takwim sekolah minggu ini</strong></summary><ul>{aktivitiDalamJulat(m.mula, m.tamat).map(a => <li key={a.id}>{a.nama} · {julatTarikh(a.mula, a.tamat)}</li>)}</ul><small>Makluman sahaja; PdP diteruskan melainkan ditetapkan sebaliknya.</small></details>}
     {programMinggu.map(p => <div key={p.id} className="banner"><strong>Program sekolah:</strong> {p.nama} · {julatTarikh(p.mula, p.tamat)}. RPH pada hari ini tidak wajib. <button className="pautan" onClick={() => k.buka('jadual')}>Ubah →</button></div>)}
     {cutiUmumMinggu(m).length > 0 && <div className="banner"><strong>Cuti umum:</strong> {cutiUmumMinggu(m).map(c => c.nama + ' (' + formatTarikh(c.tarikh) + ')').join(' · ')}. Slot pada hari ini tidak dijana.</div>}
     {(() => {
@@ -161,7 +163,7 @@ export function JanaRph({ k }: { k: Konteks }) {
             <div className="isi-slot">
               <p className="tajuk-slot">Pendidikan Islam {s.slot.tingkatan === '1' && <span className="cip kp">KP2027</span>}{s.peperiksaan && <span className="cip ujian">{s.peperiksaan.kod}</span>}{s.program && <span className="cip program">Program</span>}</p>
               <p className="redup">{labelKelas(s.slot.tingkatan, s.slot.kelas)}{s.slot.murid ? ' · ' + s.slot.murid + ' murid' : ''} · {s.slot.mula}–{s.slot.tamat}</p>
-              {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.program && !s.rekod ? s.program.nama + ' — RPH tidak wajib' : s.peperiksaan && !s.rekod ? s.peperiksaan.nama : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span>Cadangan RPT: <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span></span> : ((m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && m.nota ? m.nota.split('\n')[0] : 'SK/SP dipilih dalam borang')}</p>}
+              {paparSp && <p className="sp-slot">{s.cuti ? 'Cuti — tiada PdP' : s.program && !s.rekod ? s.program.nama + ' — RPH tidak wajib' : s.peperiksaan && !s.rekod ? s.peperiksaan.nama : s.rekod ? <span dir="rtl">{s.rekod.sp.split('\n')[0] || s.rekod.tajuk}</span> : s.sp.length ? <span>Takwim sekolah: <span dir="rtl">{s.sp.map(x => x.kod + ' ' + x.tajuk).join(' · ')}</span></span> : ((m.jenis === 'orientasi' || m.jenis === 'pengukuhan') && m.nota ? m.nota.split('\n')[0] : 'SK/SP dipilih dalam borang')}</p>}
             </div>
             <div className="tindakan-slot">
               {!s.rekod && !s.cuti && s.slot.murid ? <div className="stepper" aria-label="Bilangan murid hadir">

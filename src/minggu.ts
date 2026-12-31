@@ -1,4 +1,5 @@
 import { mingguRpt, spRpt, type MingguRpt, type SpRpt } from './rpt2027.ts'
+import { pentaksiranSekolah, aktivitiSekolah2027 } from './takwimSekolah2027.ts'
 import { rptT1 } from './rptT1.ts'
 
 export type MingguSekolah = MingguRpt & { minggu: number; mula: string; tamat: string }
@@ -36,11 +37,12 @@ export function julatTarikh(mula: string, tamat: string): string {
 }
 /** Minggu yang mengandungi tarikh (Sabtu/Ahad dikira bersama minggu sebelumnya). */
 export function mingguBagiTarikh(iso: string): MingguSekolah | undefined {
+  if (cutiPenggalPada(iso)) return undefined
   return senaraiMinggu.find(m => m.mula <= iso && iso <= tambahHari(m.tamat, 2))
 }
 /** Minggu semasa, atau minggu persekolahan seterusnya jika hari ini cuti / sebelum sesi. */
 export function mingguSemasa(hariIni = tarikhHariIni()): MingguSekolah {
-  return senaraiMinggu.find(m => hariIni <= tambahHari(m.tamat, 2)) ?? senaraiMinggu[senaraiMinggu.length - 1]
+  return senaraiMinggu.find(m => hariIni <= m.tamat || (hariIni <= tambahHari(m.tamat, 2) && !cutiPenggalPada(hariIni))) ?? senaraiMinggu[senaraiMinggu.length - 1]
 }
 export function tarikhSlot(m: MingguSekolah, hari: number): string {
   return tambahHari(m.mula, hari - 1)
@@ -49,13 +51,16 @@ const bulanLatin: Record<string, number> = { JANUARI: 1, FEBRUARI: 2, MAC: 3, AP
 export type CutiUmum = { tarikh: string; nama: string }
 /**
  * Cuti umum negeri Johor 2027 yang jatuh pada hari persekolahan (Isnin–Jumaat) dan tiada dalam RPT.
- * Cuti Johor lain jatuh dalam minggu cuti atau hujung minggu: Awal Ramadan (8 Feb), Hari Raya Aidilfitri (10–11 Mac),
- * Hari Hol Almarhum Sultan Iskandar (10 Julai, Sabtu).
+ * Rujukan: https://www.johor.gov.my/rakyat/cuti-umum-2-2 (surat edaran 7 Disember 2026).
  */
 export const cutiJohor: CutiUmum[] = [
   { tarikh: '2027-01-22', nama: 'HARI THAIPUSAM' },
   { tarikh: '2027-03-23', nama: 'HARI KEPUTERAAN SULTAN JOHOR' },
   { tarikh: '2027-06-08', nama: 'CUTI GANTI AWAL MUHARRAM' },
+  { tarikh: '2027-07-12', nama: 'CUTI GANTI HARI HOL ALMARHUM SULTAN ISKANDAR' },
+  { tarikh: '2027-10-27', nama: 'CUTI TAMBAHAN DEEPAVALI' },
+  { tarikh: '2027-10-28', nama: 'HARI DEEPAVALI' },
+  { tarikh: '2027-10-29', nama: 'CUTI TAMBAHAN DEEPAVALI' },
 ]
 const namaHariPenuh = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu']
 /** Semua cuti umum dalam minggu (RPT dan cuti negeri Johor), mengikut tarikh. */
@@ -105,7 +110,7 @@ export function agihanSpT1(pep: TarikhPeperiksaan[] = tarikhPeperiksaan()): Map<
   const hasil = new Map<number, string[]>()
   const nilai = new Map<number, string>()
   urutan.forEach((sp, i) => {
-    const w = sasaran[Math.min(i, sasaran.length - 1)]
+    const w = sasaran[Math.round(i * (Math.min(sasaran.length, urutan.length) - 1) / Math.max(1, urutan.length - 1))]
     if (!w) return
     hasil.set(w.minggu, [...(hasil.get(w.minggu) ?? []), ...sp.filter(k => !(hasil.get(w.minggu) ?? []).includes(k))])
     if (rptT1[i].nilai && !nilai.has(w.minggu)) nilai.set(w.minggu, rptT1[i].nilai)
@@ -142,12 +147,8 @@ export function agihSp<T>(slot: T[], sp: SpRpt[]): Map<T, SpRpt[]> {
 
 export const KOD_PEPERIKSAAN = ['UPSA', 'UASA'] as const
 export type TarikhPeperiksaan = { kod: string; nama: string; mula: string; tamat: string; id?: string; lalai: boolean }
-/** Tarikh cadangan RPT bagi UPSA dan UASA (digunakan jika pengguna belum menetapkan tarikh sendiri). */
-const peperiksaanLalai: TarikhPeperiksaan[] = KOD_PEPERIKSAAN.flatMap(kod => {
-  const w = senaraiMinggu.find(m => m.jenis === 'ujian' && m.nota?.includes('(' + kod + ')'))
-  return w ? [{ kod, nama: (w.nota ?? kod).split('\n')[0], mula: w.mula, tamat: w.tamat, lalai: true }] : []
-})
-/** Tarikh UPSA dan UASA: tarikh yang disimpan pengguna, jika tiada tarikh cadangan RPT. */
+/** Tarikh lalai daripada takwim sekolah; tetapan manual yang berbeza masih dihormati. */
+const peperiksaanLalai: TarikhPeperiksaan[] = pentaksiranSekolah
 export function tarikhPeperiksaan(simpanan: { id: string; kod: string; mula: string; tamat: string }[] = []): TarikhPeperiksaan[] {
   return peperiksaanLalai.map(l => {
     const s = simpanan.find(x => x.kod === l.kod)
@@ -165,10 +166,10 @@ export function programPada<T extends JulatProgram>(tarikh: string, senarai: T[]
 /** RPH hari tanpa PdP: hari cuti, minggu orientasi, tarikh peperiksaan atau program sekolah (elemen dan kurikulum tidak wajib). */
 export function hariKhas(tarikh: string, senarai: TarikhPeperiksaan[], program: JulatProgram[] = []): boolean {
   const m = mingguBagiTarikh(tarikh)
-  return m?.jenis === 'orientasi' || m?.jenis === 'cuti' || (!!m && tarikhCutiSemua(m).includes(tarikh)) || !!peperiksaanPada(tarikh, senarai) || !!programPada(tarikh, program)
+  return !!cutiPenggalPada(tarikh) || m?.jenis === 'orientasi' || m?.jenis === 'cuti' || (!!m && tarikhCutiSemua(m).includes(tarikh)) || !!peperiksaanPada(tarikh, senarai) || !!programPada(tarikh, program)
 }
 export function peperiksaanMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): TarikhPeperiksaan[] {
-  return senarai.filter(p => p.mula <= tambahHari(m.tamat, 2) && m.mula <= p.tamat)
+  return senarai.filter(p => p.mula <= m.tamat && m.mula <= p.tamat)
 }
 /** Jenis minggu selepas mengambil kira tarikh peperiksaan sebenar: minggu ujian RPT tanpa peperiksaan menjadi PdP. */
 export function jenisMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): MingguRpt['jenis'] {
@@ -177,22 +178,39 @@ export function jenisMinggu(m: MingguSekolah, senarai: TarikhPeperiksaan[]): Min
   return m.jenis === 'ujian' ? 'pdp' : m.jenis
 }
 
-export type Peristiwa = { tajuk: string; tarikh: string; jenis: 'cuti' | 'ujian' | 'umum'; rujukan: string }
-/** Senarai cuti (RPT 2027) dan peperiksaan (tarikh ditetapkan atau cadangan RPT), mengikut tarikh. */
-export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperiksaan()): Peristiwa[] {
+/** Cuti penggal KPM Kumpulan B bukan minggu persekolahan. */
+export const cutiPenggal = [
+  { nama: 'CUTI AWAL PERSEKOLAHAN', mula: '2027-01-03', tamat: '2027-01-03' },
+  { nama: 'CUTI PENGGAL 1', mula: '2027-03-06', tamat: '2027-03-14' },
+  { nama: 'CUTI PERTENGAHAN TAHUN', mula: '2027-05-22', tamat: '2027-06-06' },
+  { nama: 'CUTI PENGGAL 2', mula: '2027-08-28', tamat: '2027-09-05' },
+  { nama: 'CUTI AKHIR PERSEKOLAHAN', mula: '2027-12-04', tamat: '2027-12-31' },
+]
+export function cutiPenggalPada(tarikh: string) {
+  return cutiPenggal.find(c => c.mula <= tarikh && tarikh <= c.tamat)
+}
+export type Peristiwa = { tajuk: string; tarikh: string; jenis: 'cuti' | 'ujian' | 'umum' | 'aktiviti'; rujukan: string; tamat: string; utama?: boolean }
+export function senaraiPeristiwa(peperiksaan: TarikhPeperiksaan[] = tarikhPeperiksaan(), program: JulatProgram[] = []): Peristiwa[] {
   const hasil: Peristiwa[] = []
-  mingguRpt.forEach((m, i) => {
-    const rujukan = m.mula ?? mingguRpt.slice(i + 1).find(n => n.mula)?.mula ?? '2027-12-31'
-    if (m.cuti && m.nota) {
-      const [tajuk, tarikh = ''] = m.nota.split('·').map(s => s.trim())
-      hasil.push({ tajuk, tarikh, jenis: 'cuti', rujukan })
-    } else if (m.jenis === 'cuti') {
-      hasil.push({ tajuk: (m.nota ?? '').split('\n')[0], tarikh: julatMinggu(m as MingguSekolah), jenis: 'cuti', rujukan })
-    }
-    for (const c of cutiUmumMinggu(m)) hasil.push({ tajuk: c.nama, tarikh: labelTarikhCuti(c.tarikh), jenis: 'umum', rujukan: c.tarikh })
-  })
-  for (const p of peperiksaan) hasil.push({ tajuk: p.nama, tarikh: julatTarikh(p.mula, p.tamat), jenis: 'ujian', rujukan: p.mula })
-  return hasil.map((p, i) => [p, i] as const).sort((a, b) => a[0].rujukan.localeCompare(b[0].rujukan) || a[1] - b[1]).map(([p]) => p)
+  const tambah = (tajuk: string, mula: string, tamat: string, jenis: Peristiwa['jenis'], utama = true) => hasil.push({ tajuk, tarikh: julatTarikh(mula, tamat), jenis, rujukan: mula, tamat, utama })
+  for (const c of cutiPenggal) tambah(c.nama, c.mula, c.tamat, 'cuti')
+  for (const m of senaraiMinggu) {
+    if (m.jenis === 'cuti') tambah(m.nota ?? 'CUTI', m.mula, m.tamat, 'cuti')
+    for (const c of cutiUmumMinggu(m)) hasil.push({ tajuk: c.nama, tarikh: labelTarikhCuti(c.tarikh), jenis: 'umum', rujukan: c.tarikh, tamat: c.tarikh, utama: true })
+  }
+  const cutiLain = [
+    ['2027-02-06', 'TAHUN BARU CINA'], ['2027-02-07', 'TAHUN BARU CINA (HARI KEDUA)'],
+    ['2027-02-08', 'AWAL RAMADAN'], ['2027-02-09', 'CUTI GANTI TAHUN BARU CINA'],
+    ['2027-03-10', 'HARI RAYA AIDILFITRI'], ['2027-03-11', 'HARI RAYA AIDILFITRI (HARI KEDUA)'],
+    ['2027-05-01', 'HARI PEKERJA'], ['2027-05-17', 'HARI RAYA KORBAN'], ['2027-05-20', 'HARI WESAK'],
+    ['2027-06-06', 'AWAL MUHARRAM'], ['2027-07-11', 'HARI HOL ALMARHUM SULTAN ISKANDAR'],
+    ['2027-08-15', 'MAULIDUR RASUL'], ['2027-08-31', 'HARI KEBANGSAAN'], ['2027-12-25', 'HARI KRISMAS'],
+  ]
+  for (const [t, nama] of cutiLain) tambah(nama, t, t, 'umum')
+  for (const p of peperiksaan) tambah(p.nama, p.mula, p.tamat, 'ujian')
+  for (const p of aktivitiSekolah2027) tambah(p.nama, p.mula, p.tamat, 'aktiviti', p.utama ?? false)
+  for (const p of program) tambah(p.nama, p.mula, p.tamat, 'aktiviti')
+  return hasil.sort((a, b) => a.rujukan.localeCompare(b.rujukan))
 }
 
 /** Semua hari persekolahan (Isnin–Jumaat) dalam takwim, tanpa minggu cuti dan cuti umum. Untuk notifikasi di pelayan. */

@@ -25,7 +25,7 @@ export function Utama({ k }: { k: Konteks }) {
   const pep = tarikhPeperiksaan(k.operasi.peperiksaan)
   const ujian = peperiksaanMinggu(semasa, pep)
   const hariIni = tarikhHariIni()
-  const akanDatang = senaraiPeristiwa(pep).filter(p => tambahHari(p.rujukan, 6) >= hariIni).slice(0, 4)
+  const akanDatang = senaraiPeristiwa(pep, k.operasi.program).filter(p => p.tamat >= hariIni && p.utama).sort((a, b) => (a.rujukan < hariIni ? hariIni : a.rujukan).localeCompare(b.rujukan < hariIni ? hariIni : b.rujukan)).slice(0, 4)
   const kelasHariIni = slot.filter(s => s.tarikh === hariIni).sort((a, b) => a.slot.mula.localeCompare(b.slot.mula))
 
   return <div className="grid-utama">

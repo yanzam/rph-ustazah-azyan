@@ -39,7 +39,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
   }
   function padam(jenis: Jenis, id: string) {
     if (jenis === 'peperiksaan') {
-      if (window.confirm('Kembali kepada tarikh cadangan RPT?')) void jalankan(() => k.akses('operasi.padam', { jenis, id }), 'Tarikh cadangan RPT digunakan semula.')
+      if (window.confirm('Kembali kepada tarikh takwim sekolah?')) void jalankan(() => k.akses('operasi.padam', { jenis, id }), 'Tarikh takwim sekolah digunakan semula.')
       return
     }
     if (window.confirm('Padam item ini?')) void jalankan(() => k.akses('operasi.padam', { jenis, id }), 'Dipadam.')
@@ -67,11 +67,11 @@ export function JadualMengajar({ k }: { k: Konteks }) {
 
     <section className="kad">
       <div className="kepala-kad"><h3 className="tajuk-ikon"><CalendarClock size={18} />Tarikh peperiksaan</h3></div>
-      <p className="redup kecil">Tetapkan tarikh sebenar UPSA dan UASA mengikut takwim sekolah. RPH pada tarikh ini diisi dengan aktiviti peperiksaan, dan Takwim serta Utama mengikut tarikh ini.</p>
+      <p className="redup kecil">Tarikh lalai UPSA dan UASA mengikut takwim sekolah yang diberikan. Tarikh manual yang telah disimpan kekal sehingga dikembalikan kepada takwim sekolah. RPH, RPT dan Takwim menggunakan tarikh yang sama.</p>
       <ul className="senarai-baris">{peperiksaan.map(p => <li key={p.kod}>
         <strong>{p.kod}</strong>
         <span><span dir="auto">{p.nama}</span><br /><span className="redup">{julatTarikh(p.mula, p.tamat)}{mingguBagiTarikh(p.mula) ? ' · Minggu ' + mingguBagiTarikh(p.mula)!.minggu : ''}</span></span>
-        {p.lalai && <span className="cip neutral">Cadangan RPT</span>}
+        {p.lalai && <span className="cip neutral">Takwim sekolah</span>}
         <button className="btn-garis kecil" onClick={() => setBorang(awal('peperiksaan', { id: p.id, kod: p.kod, nama: p.nama, mula: p.mula, tamat: p.tamat }))}>Ubah tarikh</button>
       </li>)}</ul>
     </section>
@@ -133,7 +133,7 @@ export function JadualMengajar({ k }: { k: Konteks }) {
         </div>
         {ralat && <p role="alert">{ralat}</p>}
         <footer className="kaki-borang">
-          {borang.id && <button type="button" className="btn-garis bahaya" disabled={sibuk} onClick={() => padam(borang.jenis, borang.id!)}><Trash2 size={15} />{borang.jenis === 'peperiksaan' ? 'Guna tarikh RPT' : 'Padam'}</button>}
+          {borang.id && <button type="button" className="btn-garis bahaya" disabled={sibuk} onClick={() => padam(borang.jenis, borang.id!)}><Trash2 size={15} />{borang.jenis === 'peperiksaan' ? 'Guna takwim sekolah' : 'Padam'}</button>}
           <button className="btn-utama" disabled={sibuk}>{sibuk ? 'Menyimpan…' : 'Simpan'}</button>
         </footer>
       </form>

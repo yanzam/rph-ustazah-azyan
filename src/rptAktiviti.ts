@@ -1,3 +1,4 @@
+import { aktivitiDalamJulat } from './takwimSekolah2027.ts'
 import { aktivitiTingkatan, pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
 import { pilihanTemplat } from './pilihanTemplat.ts'
 import { spRpt, type SpRpt } from './rpt2027.ts'
@@ -98,16 +99,16 @@ export function barisRptT4(pep: TarikhPeperiksaan[]): BarisRptT4[] {
   const baris: BarisRptT4[] = senaraiMinggu.map(w => ({ w, pelajaran: [], nilai: '', peperiksaan: peperiksaanMinggu(w, pep) }))
   const boleh = baris.filter(b => !['cuti', 'orientasi', 'ujian'].includes(jenisMinggu(b.w, pep) ?? ''))
   pelajaranMinggu.forEach((m, i) => {
-    const b = boleh[Math.min(i, boleh.length - 1)]
+    const b = boleh[Math.round(i * (Math.min(boleh.length, pelajaranMinggu.length) - 1) / Math.max(1, pelajaranMinggu.length - 1))]
     if (!b) return
-    if (i >= boleh.length) b.lebihan = true
+    if (b.pelajaran.length) b.lebihan = true
     b.pelajaran.push(...m.pelajaran)
     b.nilai ||= m.nilai
   })
   return baris
 }
 /** Teks minggu tanpa pelajaran (peperiksaan, cuti atau orientasi). */
-export const labelTanpaPelajaran = (b: BarisRptT4) => b.peperiksaan.length ? b.peperiksaan.map(p => p.nama).join(' / ') : b.w.nota?.split('\n')[0] || (b.w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : b.w.jenis === 'cuti' ? 'CUTI' : '')
+export const labelTanpaPelajaran = (b: BarisRptT4) => b.peperiksaan.length ? b.peperiksaan.map(p => p.nama).join(' / ') : (b.w.jenis === 'ujian' ? '' : b.w.nota?.split('\n')[0]) || (b.w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : b.w.jenis === 'cuti' ? 'CUTI' : 'PENGUKUHAN')
 
 /** Cadangan aktiviti RPT Tingkatan 1 (templat RPH Tingkatan 1). */
 export function cadanganAktivitiT1(s: SpRpt, i: number): BarisAktiviti[] {
@@ -120,13 +121,15 @@ export type BarisRpt = { w: MingguSekolah; peperiksaan: TarikhPeperiksaan[]; leb
 
 const nombor = (senarai: string[]) => senarai.map((s, i) => (i + 1) + '. ' + s)
 const OBJ = 'ڤد اخير ڤمبلاجرن، موريد داڤت:'
-const labelMinggu = (w: MingguSekolah, pep: TarikhPeperiksaan[]) => peperiksaanMinggu(w, pep).map(p => p.nama).join(' / ') || w.nota?.split('\n')[0] || (w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : w.jenis === 'cuti' ? 'CUTI' : '')
+const labelMinggu = (w: MingguSekolah, pep: TarikhPeperiksaan[]) => peperiksaanMinggu(w, pep).map(p => p.nama).join(' / ') || (w.jenis === 'ujian' ? '' : w.nota?.split('\n')[0]) || (w.jenis === 'orientasi' ? 'MINGGU ORIENTASI' : w.jenis === 'cuti' ? 'CUTI' : 'PENGUKUHAN')
 
 /** RPT bercetak bagi Tingkatan 1 atau 4, selaras dengan tarikh peperiksaan. */
 export function rptTingkatan(tingkatan: string, pep: TarikhPeperiksaan[]): BarisRpt[] {
   return rptAsas(tingkatan, pep).map(b => {
     const cuti = cutiUmumMinggu(b.w).map(c => c.tarikh.slice(8, 10) + '/' + c.tarikh.slice(5, 7) + ': CUTI UMUM (' + c.nama + ')')
-    if (cuti.length && b.pelajaran[0]) b.pelajaran[0] = { ...b.pelajaran[0], catatan: [...cuti, ...b.pelajaran[0].catatan] }
+    const acara = aktivitiDalamJulat(b.w.mula, b.w.tamat).filter(a => a.utama && !['ELH SPM 2027','Kelas Academic Excellent 5 2027 (ADEX)'].includes(a.nama)).map(a => a.nama)
+    if (b.pelajaran[0]) b.pelajaran[0] = { ...b.pelajaran[0], catatan: [...cuti, ...acara, ...b.pelajaran[0].catatan] }
+    else if (cuti.length || acara.length) b.label = [b.label, ...cuti, ...acara].filter(Boolean).join(' · ')
     return b
   })
 }

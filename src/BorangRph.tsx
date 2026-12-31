@@ -72,7 +72,7 @@ export function BorangRph({ k, asal, tutup }: { k: Konteks; asal: Rph; tutup: ()
     const baru = { ...semasa, [kunci]: nilai }
     if (kunci === 'tarikh') {
       const m = mingguBagiTarikh(nilai)
-      if (m) baru.minggu = String(m.minggu)
+      baru.minggu = m ? String(m.minggu) : ''
       baru.slotId = undefined
     }
     return baru

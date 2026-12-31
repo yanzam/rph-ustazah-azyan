@@ -1,5 +1,5 @@
 import { mingguRpt, type MingguRpt } from './rpt2027.ts'
-import { formatTarikh, mingguBagiTarikh, cutiUmumMinggu, peperiksaanMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
+import { cutiPenggal, formatTarikh, mingguBagiTarikh, cutiUmumMinggu, peperiksaanMinggu, type MingguSekolah, type TarikhPeperiksaan } from './minggu.ts'
 import { namaSekolah } from './rph.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
@@ -16,13 +16,12 @@ const dua = (n: string) => n.padStart(2, '0')
 /** Cuti penggal (baris tanpa minggu), contoh: "CUTI PENGGAL 1 · 6 – 14 MAC 2027" atau "22 MEI – 6 JUN 2027". */
 export function posterCutiPenggal(m: MingguRpt): Poster | undefined {
   if (!m.cuti || !m.nota) return undefined
-  const [tajuk, julat = ''] = m.nota.split('·').map(s => s.trim())
-  const p = julat.match(/(\d+)\s*([A-Z]+)?\s*[–-]\s*(\d+)\s+([A-Z]+)\s+(\d{4})/)
-  if (!p || !bulan[p[4]]) return undefined
-  const b1 = bulan[p[2] ?? p[4]] ?? bulan[p[4]]
+  const tajuk = m.nota.split('·')[0].trim()
+  const cuti = cutiPenggal.find(c => c.nama === tajuk)
+  if (!cuti) return undefined
   const i = mingguRpt.indexOf(m)
   const sebelum = mingguRpt.slice(0, Math.max(0, i)).reverse().find(w => w.minggu != null)?.minggu ?? 1
-  return { tajuk, jenis: 'cuti', mula: `${p[5]}-${b1}-${dua(p[1])}`, tamat: `${p[5]}-${bulan[p[4]]}-${dua(p[3])}`, folderMinggu: sebelum }
+  return { tajuk, jenis: 'cuti', mula: cuti.mula, tamat: cuti.tamat, folderMinggu: sebelum }
 }
 
 /** Poster bagi satu minggu persekolahan: minggu cuti, cuti umum dan peperiksaan dalam minggu itu. */

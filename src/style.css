@@ -541,3 +541,27 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .status-minggu .lengkap { background: #eef7f0; } .status-minggu .lengkap b { color: #2f855a; }
 .status-minggu .hantar { background: #ecf3fd; } .status-minggu .hantar b { color: #2b6cb0; }
 .kad-hero .jarak-atas { margin-top: .9rem; }
+
+/* Kalendar bulanan sekolah: muat lebar telefon tanpa seretan mendatar. */
+.halaman-takwim { display:grid; gap:1rem; }
+.navigasi-kalendar { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin:.6rem 0; }
+.navigasi-kalendar select { max-width:70%; text-align:center; font-weight:700; font-size:1rem; padding:.5rem; }
+.petak-kalendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; margin:.75rem 0; background:#e8e0ee; border:1px solid #e8e0ee; border-radius:.6rem; overflow:hidden; }
+.nama-hari-kalendar { text-align:center; font-size:.72rem; font-weight:700; padding:.5rem 0; background:#f5effa; color:#6a507b; }
+.hari-kalendar { min-width:0; min-height:5.4rem; text-align:left; border:0; background:#fff; padding:.3rem; display:flex; flex-direction:column; gap:.25rem; color:inherit; }
+.hari-kalendar.luar { color:#b0a7b7; background:#f6f4f7; }
+.hari-kalendar.hari-cuti { background:#fff1f0; }
+.hari-kalendar.dipilih { box-shadow:inset 0 0 0 2px #9465b3; background:#f6efff; }
+.hari-kalendar.hari-ini-kalendar b { color:#9851b1; }
+.atas-hari-kalendar { display:flex; justify-content:space-between; align-items:center; gap:1px; font-size:.8rem; }
+.nombor-minggu-kalendar { background:#eee4f8; color:#694187; border:1px solid #d9caeb; border-radius:.25rem; font-size:.63rem; font-weight:700; padding:1px 3px; white-space:nowrap; }
+.acara-kalendar { display:flex; flex-direction:column; min-width:0; gap:2px; }
+.acara-hari { font-size:.65rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:2px 3px; border-radius:3px; background:#e9e1f5; color:#694187; }
+.acara-hari.cuti,.acara-hari.umum { background:#fbe0e5; color:#9d3349; }
+.acara-hari.ujian { background:#dcebf9; color:#224e84; }
+.acara-kalendar small { color:#785d8b; font-size:.65rem; }
+.legenda-kalendar { display:flex; flex-wrap:wrap; gap:.65rem; margin:.6rem 0; font-size:.72rem; color:#675670; }
+.legenda-kalendar span { display:inline-flex; align-items:center; gap:.3rem; }
+.titik.aktiviti { background:#9465b3; }
+.butiran-kalendar { background:#f9f5fc; padding:.8rem; border-radius:.65rem; margin:.8rem 0; }
+@media(max-width:560px){ .hari-kalendar { min-height:3.8rem;padding:2px; } .atas-hari-kalendar { font-size:.7rem; } .nombor-minggu-kalendar { font-size:.55rem;padding:1px; } .acara-hari {font-size:.55rem;padding:1px 2px;} .petak-kalendar {gap:1px;} .bawah button {font-size:.59rem;} }

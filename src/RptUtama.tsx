@@ -1,10 +1,11 @@
+import { aktivitiDalamJulat } from './takwimSekolah2027.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BookOpenCheck, Download, FileDown, Search, X } from 'lucide-react'
 import { barisRptT4, cadanganAktiviti, labelTanpaPelajaran, pelajaranSk, teksSp as teksSpT4, type BarisRptT4 } from './rptAktiviti.ts'
 import type { Konteks } from './Ruang.tsx'
 import { spRpt, type SpRpt } from './rpt2027.ts'
 import { pelajaranTemplat, type PelajaranTemplat } from './pelajaranT34.ts'
-import { agihanSpT1, julatMinggu, labelJenis, mingguSemasa, peperiksaanMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from './minggu.ts'
+import { agihanSpT1, julatMinggu, labelJenis, mingguSemasa, peperiksaanMinggu, cutiUmumMinggu, senaraiMinggu, tarikhPeperiksaan, type MingguSekolah } from './minggu.ts'
 import logoKpm from './aset-rph/logo-kpm.webp'
 import logoSekolah from './aset-rph/logo-sekolah.webp'
 
@@ -119,6 +120,8 @@ function RptT1({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
         {w === semasa && <span className="cip siap">Minggu ini</span>}
       </div>
       <div className="isi-rpt">
+        {cutiUmumMinggu(w).map(c => <small className="amaran-kecil" key={c.tarikh}>{c.nama} ({c.tarikh.slice(8)}/{c.tarikh.slice(5,7)})</small>)}
+        {aktivitiDalamJulat(w.mula,w.tamat).filter(a => a.utama && !a.nama.startsWith('ELH') && !a.nama.includes('ADEX')).map(a => <small key={a.id} className="program-kecil">{a.nama}</small>)}
         {sp.length ? <ul>{sp.map(s => <li key={s.kod}><span className="kod-sp">{s.kod}</span><span dir="rtl">{s.tajuk}</span><small dir="rtl">{s.bidang} · {s.subbidang}</small></li>)}</ul>
           : <p className="redup">{peperiksaanMinggu(w, pep).map(p => p.nama).join(' / ') || w.nota?.split('\n')[0] || 'Tiada SP dirancang.'}</p>}
       </div>
@@ -161,7 +164,9 @@ function RptT4({ k, q, tutup }: { k: Konteks; q: string; tutup: () => void }) {
         {b.nilai && <small className="nilai-rpt">Nilai: {b.nilai.toLowerCase()}</small>}
       </div>
       <div className="isi-rpt">
-        {b.pelajaran.length ? b.pelajaran.map(p => { const t = pelajaranSk(p.sk); return <div key={p.sk} className="pelajaran-t4">
+        {cutiUmumMinggu(b.w).map(c => <small className="amaran-kecil" key={c.tarikh}>{c.nama} ({c.tarikh.slice(8)}/{c.tarikh.slice(5,7)})</small>)}
+        {aktivitiDalamJulat(b.w.mula,b.w.tamat).filter(a => a.utama && !a.nama.startsWith('ELH') && !a.nama.includes('ADEX')).map(a => <small key={a.id} className="program-kecil">{a.nama}</small>)}
+        {b.pelajaran.length ? b.pelajaran.map((p, j) => { const t = pelajaranSk(p.sk); return <div key={p.sk + j} className="pelajaran-t4">
           <p className="nama-pelajaran">{t?.nama ?? 'SK ' + p.sk} <small dir="rtl">{t?.bidang}</small></p>
           <ul>{p.sp.map(s => <li key={s}><span className="kod-sp">{s}</span><span dir="rtl">{teksSpT4(t, s)}</span></li>)}</ul>
           <details><summary>Cadangan aktiviti</summary><ol className="aktiviti-rpt">{cadanganAktiviti(p, i, t).map((a, j) => <li key={j}><small>{a.peringkat}</small><span dir="rtl">{a.teks}</span></li>)}</ol></details>

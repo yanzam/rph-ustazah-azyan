@@ -23,7 +23,9 @@ export function janaRph(slot: SlotJana, minggu: MingguSekolah, tarikh: string, t
   // Hari tanpa PdP (hari cuti, minggu orientasi, peperiksaan, program sekolah): elemen RPH dikosongkan dan tidak wajib.
   const cuti = minggu.jenis === 'cuti' || tarikhCutiSemua(minggu).includes(tarikh)
   const tanpaPdp = cuti || !!peperiksaan || minggu.jenis === 'orientasi' || !!program
-  if (program && !peperiksaan) {
+  if (cuti) {
+    r.tajuk = 'CUTI'
+  } else if (program && !peperiksaan) {
     r.tajuk = program.nama
     r.aktiviti = program.nama
   } else if (peperiksaan) {
